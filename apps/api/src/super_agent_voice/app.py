@@ -223,9 +223,6 @@ def _adapter_from_environment(
     choice = os.environ.get("SUPER_AGENT_ADAPTER", "fake")
     if choice == "fake":
         return FakeVoiceAdapter
-    if choice == "local":
-        from .local_adapter import LocalVoiceAdapter
-        return LocalVoiceAdapter
     if choice == "gemini":
         # Real microphone audio goes to Gemini: opt-in, testing only (see
         # docs/approvals/gemini-live-testing-exception.md). The key is read from
@@ -241,7 +238,7 @@ def _adapter_from_environment(
         gemini_factory.name = GeminiLiveAdapter.name  # type: ignore[attr-defined]
         return gemini_factory
     # Fail closed: an unknown name never falls back to some other provider.
-    raise RuntimeError("SUPER_AGENT_ADAPTER must be 'fake', 'local' or 'gemini'")
+    raise RuntimeError("SUPER_AGENT_ADAPTER must be 'fake' or 'gemini'")
 
 
 def _frame_logging_enabled() -> bool:

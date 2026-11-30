@@ -6,87 +6,17 @@ persist audio, or provide tools or actions.
 
 ## Current state (2026-11-16)
 
-The fake adapter is the default. A local private adapter is opt-in on macOS
-(`SUPER_AGENT_ADAPTER=local`, see below). A Gemini Live adapter exists behind
+The fake adapter is the default. The local private adapter (Ollama, Whisper,
+LFM3, Kokoro) was removed on 2026-11-30 because the project uses cloud APIs
+([record](../docs/implementation/remove-local-voice-stack.md)). The cloud
+voice orchestrator that will carry delegation, memory and tier 1 reads is
+roadmap item R-M.20. A Gemini Live adapter exists behind
 the same seam with offline tests ([record](../docs/implementation/r01-7-gemini-adapter.md))
 and can be run in the browser console for testing with `SUPER_AGENT_ADAPTER=gemini`
 under an approved exception ([record](../docs/approvals/gemini-live-testing-exception.md)).
 An opt-in command, `live_check`, tests the Gemini adapter with synthetic speech
 ([record](../docs/implementation/r01-8-live-check.md)). By default the console
 cannot connect to Gemini and personal microphone audio stays local.
-
-## Local private mode (opt-in, macOS)
-
-`SUPER_AGENT_ADAPTER=local` swaps the fake adapter for a fully local
-assistant. The only network peer is Ollama on `127.0.0.1:11434`; model names
-containing `cloud` are refused because Ollama would forward them off the
-machine.
-
-| Part | Default | Faster, more natural option |
-| --- | --- | --- |
-| Hearing | whisper.cpp `base.en` | LFM3-Audio-2B (`SUPER_AGENT_STT=lfm3`) |
-| Brain | `qwen3.5:4b` in Ollama (`SUPER_AGENT_LOCAL_MODEL`) | `qwen3.5:9b` if nothing else is loaded |
-| Voice | macOS `say` | LFM3-Audio-2B (`SUPER_AGENT_TTS=lfm3`), or Kokoro (`kokoro`, GPL dependencies) |
-| Speech detection | Silero | `SUPER_AGENT_VAD=rms` |
-
-The brain can do arithmetic and, if you enable it, read your files, calendar,
-notes, and mail (tier T1, [design](../docs/design/tier1-read-tools.md)). It
-cannot change, send, or delete anything. T1 is off unless you set
-`SUPER_AGENT_T1` (any of `files,calendar,notes,mail`) and, for files,
-`SUPER_AGENT_T1_FOLDERS`.
-
-With `SUPER_AGENT_MEMORY=on` it also remembers facts and sets reminders in a
-local file, `~/.super-agent/memory.db`, and can forget them (tier T2,
-[design](../docs/design/local-memory-reminders.md)). Due reminders are spoken
-between turns while a session is open.
-
-`SUPER_AGENT_DELEGATE=on` (off by default; any value but `on` or `off` refuses the
-session) offers the brain one more tool, `delegate_task`, for the background job backend
-([design](../docs/design/agent-backend.md),
-[record](../docs/implementation/agent-backend-delegation.md)). The planner is the local Ollama model
-([record](../docs/implementation/local-planner.md)); a Gemini one exists only for the opt-in
-[planner check](../docs/implementation/agent-backend-gemini-planner.md).
-
-### Start it on a Mac
-
-One-time setup (Python 3.12, about 9 GB of models outside the repository):
-
-```bash
-python3.12 -m venv ~/.super-agent/venv
-~/.super-agent/venv/bin/python -m pip install --only-binary=:all: -r apps/api/requirements.lock \
-  -r apps/api/requirements-local.lock -r apps/api/requirements-lfm3.lock
-OLLAMA_HOST=127.0.0.1:11434 ollama pull qwen3.5:4b
-```
-
-If the environment predates 2026-11-16, run the same `pip install` line again: `langgraph` joined
-`apps/api/requirements.lock` then, and the local adapter imports it even with `SUPER_AGENT_DELEGATE` off.
-
-Model files go in `~/.super-agent/models` ([spike A4](../spikes/a4-local-voice/README.md)
-for Whisper and Silero) and `~/.super-agent/models/a5` (LFM3-Audio, see the
-spike A5 record).
-
-Then, from the repository:
-
-```bash
-SUPER_AGENT_MEMORY=on SUPER_AGENT_T1=files SUPER_AGENT_T1_FOLDERS="$HOME/super-agent-t1-demo" \
-  scripts/start-voice-mac.sh lfm3
-```
-
-Open <http://127.0.0.1:4200>. The launcher copies the local token to the
-clipboard (it never prints it) and clears the clipboard when it exits, so
-paste it into the connection settings and connect. Turn off clipboard sync
-(Universal Clipboard on a Mac, "Sync across your devices" in Windows clipboard
-settings), or the token leaves this machine. A hard kill of the launcher
-skips the clear, and the Mac token file persists, so a copied token stays
-valid until you replace that file. Use `cascade` instead of `lfm3` for whisper.cpp and
-`say`.
-
-Memory: the launcher keeps one Ollama model loaded at a time. LFM3-Audio and
-the 4B brain together use about 5 GB; the 9B brain next to LFM3-Audio was
-killed on a 16 GB Mac. Close heavy apps first. To let the assistant read
-Calendar, Notes, or Mail, allow the macOS Automation prompt the first time.
-Tier 1 tools are macOS-only: on any other system, setting `SUPER_AGENT_T1`
-stops the session before it starts.
 
 ## Gemini Live mode (opt-in, testing only)
 

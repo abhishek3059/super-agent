@@ -1,17 +1,15 @@
-r"""Opt-in live check of the Gemini planner with one synthetic task (agent-backend slice 7).
+r"""Opt-in live check of the hosted planner with one synthetic task (R-02.F7).
 
-    GEMINI_API_KEY=... python -m super_agent_voice.planner_check --send-synthetic-task
+    python -m super_agent_voice.planner_check --send-synthetic-task --hosted
 
-The key comes from the process environment (or a prompt). The model name comes from SUPER_AGENT_PLANNER_MODEL.
-Not collected by pytest and never run by CI. It prints state, reason code, step types, timings and the model
-name only: no key, prompt, plan or result text. Free-tier inputs may be used by Google for training, so the
-task is a fixed synthetic constant (REQ-13). The ledger lives in a temporary folder, deleted once the worker has exited.
+Key, host and model come from the SUPER_AGENT_PLANNER_* environment. Not collected by pytest and never run
+by CI. It prints state, reason code, transitions, timings, host and model name only: no key, prompt, plan or
+result text. The task is a fixed synthetic constant (REQ-13). The Gemini mode was removed on 2026-11-30. The ledger lives in a temporary folder, deleted once the worker has exited.
 """
 from __future__ import annotations
 
 import argparse
 import contextlib
-import getpass
 import json
 import os
 import shutil
@@ -24,11 +22,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import delegation, ledger
-from .gemini_planner import GeminiPlanner
 from .hosted_planner import HostedPlanner
 
-INSTRUCTION = "What is 17 times 23? Use the calculator, then state the answer."
-DEFAULT_MODEL = "gemini-2.5-flash"  # unverified for this key and the free tier; see the implementation record
 HOSTED_INSTRUCTION = "What is 17 times 23, and what time is it?"
 WAIT_S = 60
 GRACE_S = 35  # a blocked model call ends at its own 20 s timeout, so the worker is gone by then
@@ -43,7 +38,7 @@ def _drained(service) -> bool:
     return not joiner.is_alive()
 
 
-def run_check(model, model_name: str, instruction: str = INSTRUCTION) -> dict:
+def run_check(model, model_name: str, instruction: str) -> dict:
     """One job on a temporary ledger. Returns the printable summary; the exit code is the caller's.
 
     The real ledger path is restored only after the worker has exited, because a live worker's next ledger
@@ -96,21 +91,13 @@ def _hosted_main() -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Synthetic-task check of the Gemini planner.")
+    parser = argparse.ArgumentParser(description="Synthetic-task check of the hosted planner.")
     parser.add_argument("--send-synthetic-task", action="store_true", required=True,
-                        help="confirm that the task is synthetic and may be sent to Google")
-    parser.add_argument("--hosted", action="store_true",
-                        help="use the hosted OpenAI-compatible planner (SUPER_AGENT_PLANNER_* environment) instead of Gemini")
-    args = parser.parse_args(argv)
-    if args.hosted:
-        _hosted_main()
-    api_key = os.environ.get("GEMINI_API_KEY") or getpass.getpass("Gemini API key: ")
-    if not api_key:
-        sys.exit("GEMINI_API_KEY is not set")
-    name = os.environ.get("SUPER_AGENT_PLANNER_MODEL") or DEFAULT_MODEL
-    summary = run_check(GeminiPlanner(api_key, name), name)
-    print(json.dumps(summary), flush=True)
-    sys.exit(0 if summary["state"] == "succeeded" else 1)
+                        help="confirm that the task is synthetic and may be sent to the hosted provider")
+    parser.add_argument("--hosted", action="store_true", required=True,
+                        help="use the hosted OpenAI-compatible planner (SUPER_AGENT_PLANNER_* environment)")
+    parser.parse_args(argv)
+    _hosted_main()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # Agent backend slice 7: Gemini text model behind the planner seam
 
+> Removed on 2026-11-30: `gemini_planner.py` and the Gemini mode of `planner_check.py` were deleted in chore/remove-local-voice-stack. The `--hosted` mode (R-02.F7) stays. Kept as a record.
+
 Date: 2026-11-16. Branch `feat/agent-backend`. Build step 7 of
 [agent-backend design, section 10](../design/agent-backend.md#10-mapping-and-build-order).
 It adds a cloud planner model and an opt-in check. It is not wired into the conversation, `app.py` or

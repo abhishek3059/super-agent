@@ -1,5 +1,7 @@
 # Local Ollama planner
 
+> Removed on 2026-11-30: this code was deleted in chore/remove-local-voice-stack. Kept as a record.
+
 Status: implemented on a work branch, not merged. No roadmap item is ticked. Authority:
 [agent backend exception](../approvals/agent-backend-exception.md) (a text model for personal testing
 behind a replaceable seam, and a real API test that sends a delegated task through the agent).

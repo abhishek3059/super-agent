@@ -8,9 +8,9 @@ import pytest
 
 # The operator's real data folder. Found before anything is redirected.
 REAL_DATA = Path.home() / ".super-agent"
-# Every module computes its paths from Path.home() when it is imported (ledger, memory, tier1, config,
-# local_adapter, lfm3_voice). Pointing the home folder at a temp folder before the first import means no
-# default path in this suite can name the real folder. HOME is read on macOS and Linux, USERPROFILE on Windows.
+# Every module computes its paths from Path.home() when it is imported (ledger, memory, tier1, config).
+# Pointing the home folder at a temp folder before the first import means no default path in this suite
+# can name the real folder. HOME is read on macOS and Linux, USERPROFILE on Windows.
 _FAKE_HOME = tempfile.mkdtemp(prefix="super-agent-test-home-")
 os.environ["HOME"] = os.environ["USERPROFILE"] = _FAKE_HOME
 atexit.register(shutil.rmtree, _FAKE_HOME, True)

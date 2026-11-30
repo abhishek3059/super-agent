@@ -1,5 +1,7 @@
 # Local voice stack: hardware approval and out-of-order work
 
+> Removed on 2026-11-30: this code was deleted in chore/remove-local-voice-stack. Kept as a record.
+
 | Field | Value |
 | --- | --- |
 | Date | 2026-11-12 |
