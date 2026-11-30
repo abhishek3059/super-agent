@@ -13,15 +13,15 @@
 
 | Slice | Change | Behaviour |
 | --- | --- | --- |
-| 2: switches and default deny | A bad `SUPER_AGENT_MEMORY` value also counts as off here, so it cannot break other tools. `policy.Turn` gains `enabled`, the tool names switched on this turn. `decide` denies any other name with the new code `tool_disabled`. `local_adapter.call_tool` asks the gate for every call except tier 1, which keeps its own enabled-name check and audit (design section 2.4). | Messages unchanged ("no such tool"). Fail closed: a bad `SUPER_AGENT_DELEGATE` that appears mid-session now switches off only delegation instead of raising. `start()` still refuses it. |
+| 2: switches and default deny | A bad `SUPER_AGENT_MEMORY` value also counts as off here, so it cannot break other tools. `policy.Turn` gains `enabled`, the tool names switched on this turn. `decide` denies any other name with the new code `tool_disabled`. Until 2026-11-30 `local_adapter.call_tool` asked the gate for every call except tier 1; that caller was removed in PR 85, so `decide` is tested but not called. | Messages unchanged ("no such tool"). The `SUPER_AGENT_DELEGATE` mid-session behaviour went with the adapter (removed 2026-11-30); no code reads that variable now. |
 | 3: job-side moves | `policy.check_planner_locality` and `policy.offered_tools` replace the inline checks in `planner.request_plan` and `Runner._tools`. The planner and runner still collect the facts. `policy.TIER1_NAMES` is tested equal to `tier1.T1_NAMES`. | None. A fact that cannot be read counts as not local or off; bad input offers no tools. |
 | 4: distiller (removed 2026-11-30) | `policy.may_distill(learning_on, memory_on, model_local, from_user)`, asked in `LocalVoiceAdapter.close()` before the distiller thread starts. Content filters stay in `distill.py`. | Fail closed: a cloud model name now stops the run before any ledger job, instead of a job that fails with `model_refused`. |
 
 ## Tests
 
-New tests are for the gate functions plus two adapter tests and one distiller
-test. Existing adapter, delegation, planner, runner and distill tests pass
-unchanged. The `decide` table tests in `tests/test_policy.py` pass the new
+New tests are for the gate functions. The two adapter tests and the distiller
+test added here were removed on 2026-11-30 with the code they drove. Existing
+delegation, planner and runner tests pass unchanged. The `decide` table tests in `tests/test_policy.py` pass the new
 `enabled` set.
 
 | Slice | Tests |
@@ -38,8 +38,9 @@ R-02.7 says the slices change no behaviour except GR-1. Two narrow cases now
 end differently, and both only refuse more, never allow more. This follows
 slice 1, which recorded its fail-closed hardening the same way:
 
-- slice 2: a bad `SUPER_AGENT_DELEGATE` or `SUPER_AGENT_MEMORY` value that
-  appears mid-session switches off only that tool group instead of raising;
+- slice 2: a bad `SUPER_AGENT_MEMORY` value counts as off in `Runner._tools`
+  instead of raising (the `SUPER_AGENT_DELEGATE` case was removed with the
+  adapter on 2026-11-30);
 - slice 4 (removed 2026-11-30): a cloud model name stopped the distiller before it started.
 
 No allow verdict changed, and no message the user hears changed.

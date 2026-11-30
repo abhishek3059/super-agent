@@ -211,10 +211,10 @@ existing tests pass unchanged; new tests are added only for `decide`.
 **Slice 2: switches and default deny.** Move the "no such tool" switch checks
 into `decide` with `tool_disabled`, and make unknown tool names deny. Tests:
 `test_memory_is_off_by_default_and_offered_only_when_on` and the delegation
-switch tests, unchanged. **Built** on branch `feat/ph02-ledger-policy`.
-One difference, fail closed: a bad `SUPER_AGENT_DELEGATE` value that appears
-mid-session now switches off only delegation instead of raising from the
-tool call. `start()` still refuses a bad value.
+switch tests, unchanged. **Built** on branch `feat/ph02-ledger-policy` in
+`policy.decide`. Its caller and the `SUPER_AGENT_DELEGATE` handling lived in
+`local_adapter.py`, removed on 2026-11-30, so `decide` has no caller until
+R-M.20.
 
 **Slice 2b (behaviour change): GR-1.** Add the delegation request pattern.
 Needs its own tests and a note in the [brain overview](brain/overview.md)

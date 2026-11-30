@@ -94,7 +94,8 @@ The reviewer found two runtime issues in the stacked branch. The PostgreSQL
 connector now supplies a numeric loopback address to the driver so inherited
 libpq settings cannot redirect it. The three integration cases passed against
 a throwaway PostgreSQL 17 listener with a non-loopback address in the test
-process environment. Session replacement and closure now serialize with
+process environment (output not saved; the saved run is the
+[2026-11-30 run](evidence/r02-f3-postgres-run-20261130.txt), without that override). Session replacement and closure now serialize with
 delegation admission and cancellation. The focused regression tests passed, and the latest full macOS API suite
 reported 1388 passed and 5 skipped. The voice adapter closed its session off
 the event loop (that adapter change was dropped on 2026-11-30, below).
@@ -109,4 +110,6 @@ no caller until R-M.20. At `4208210`: `apps/api` 1266 passed, 3 skipped; web
 voice-session self-test 73 cases PASS; `npm run check` 0 errors. The 3
 PostgreSQL cases passed again on PostgreSQL 17.9
 ([saved output](evidence/r02-f3-postgres-run-20261130.txt)). The PR is
-mergeable and its checks ran on GitHub.
+mergeable. On GitHub, Voice foundation (windows-latest) failed once at `4208210`
+(`test_hung_tool_fails_the_step_and_frees_the_job`, 3.23 s against a 3 s bound,
+a timing margin this PR does not touch); every check passed at `7155dbe`.
