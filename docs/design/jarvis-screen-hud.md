@@ -62,6 +62,8 @@ point at a button.
    encodes JPEG, and passes it with the operator's question to the core over
    the authenticated loopback. The core admits the request through policy
    (data class personal) and calls one approved vision provider (section 7).
+   None of this exists yet: the HQ-to-core vision route, the core vision
+   adapter and the personal-data admission all have to be built.
 6. The model returns JSON marks. The core validates them against the
    schema and returns them to HQ, which broadcasts them to the signed-in
    owner over the existing authenticated loopback.
