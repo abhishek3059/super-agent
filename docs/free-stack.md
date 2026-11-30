@@ -44,6 +44,8 @@ This split is a proposal and needs its own decision record before any code.
 
 ## Hardware notes (all unmeasured)
 
+Note (2026-11-30): the project uses cloud APIs and the local voice stack was removed ([record](implementation/remove-local-voice-stack.md)). The local rows above are history, not the plan.
+
 - **Maintainer Mac (Apple M5, 16 GB):** each local piece (Moshi 4-bit,
   Kokoro, `qwen3:8b`) should fit on its own; running all three together may
   not. Measure memory and latency before promising anything.

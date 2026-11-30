@@ -1,5 +1,7 @@
 # Memory distiller: first slice
 
+> Removed on 2026-11-30: this code was deleted in chore/remove-local-voice-stack. Kept as a record.
+
 Status: built on branch `feat/memory-distiller`, not merged. It is the first slice of roadmap item R-M.12 (unticked), built under an exception
 ([approval record](../approvals/memory-distiller-exception.md)). Off by default.
 

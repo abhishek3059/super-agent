@@ -7,11 +7,11 @@ background task delegation.
 > **Mostly documentation.** The runnable application code is a local voice
 > scaffold in [`apps/`](apps/voice-foundation.md). On `develop` the fake streaming
 > adapter is the default. An opt-in fully local voice adapter (speech in
-> and out and a small model on macOS) is merged (PR #36). Read-only file,
+> and out and a small model on macOS) was merged (PR #36) and removed on 2026-11-30 ([record](docs/implementation/remove-local-voice-stack.md)); cloud APIs are the direction ([DEC-24](descisions.md#dec-24)). Read-only file,
 > calendar, notes, and mail tools (T1, PR #43) and local memory and reminders
 > (T2, PR #45) are merged. An opt-in Gemini Live adapter and console testing
 > mode with calculator and clock tools exist under an exception (PR #41).
-> Nothing leaves the machine on the local path. The main assistant has no workers and
+> The main assistant has no workers and
 > no stored audio, and is not yet complete. RT-G01 is evidenced (PH-01 done, 2026-11-19); RT-G02 and later runtime gates remain open.
 
 > **Jarvis HQ (experimental).** A local multi-bot workspace is in

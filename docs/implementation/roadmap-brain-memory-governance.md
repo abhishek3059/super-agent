@@ -33,6 +33,11 @@ PR before it starts. [PR 59](https://github.com/abhishek3059/super-agent/pull/59
 | R-M.20 L1 and distiller trigger to the cloud orchestrator | [planner phase proposal](../design/brain/planner-phase.md) section 6 gap 1; needs R-A.2 and an approved cloud voice route |
 | R-M.21 episodes and decisions stores, hybrid retrieval | planner phase proposal section 4; gap 3 |
 | R-M.22 planner phase | planner phase proposal sections 3 and 6; gap 5 |
+| R-M.23 job pipeline decisions | [job pipeline proposal](../design/brain/job-pipeline.md) sections 11 and 12 (OD-P1 to OD-P6, DEC-25 draft); owner discussion in chat, 2026-11-30. Decided 2026-11-30 in the [R-M.23 record](../approvals/r-m23-job-pipeline-decisions.md) ([DEC-25](../../descisions.md#dec-25)) |
+| R-M.24 owner-scoped job control | job pipeline proposal section 3 (conflict with R-02.F5), OD-P2 |
+| R-M.25 HQ voice tasks through the ledger | job pipeline proposal sections 4 and 10 (first slice) |
+| R-M.26 executor adapter seam | job pipeline proposal section 6, OD-P3 |
+| R-A.10, R-A.11 capability broker | job pipeline proposal sections 7 to 9, OD-P4 |
 
 ## Left out on purpose
 
