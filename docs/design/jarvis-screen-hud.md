@@ -63,8 +63,8 @@ point at a button.
    the authenticated loopback. The core admits the request through policy
    (data class personal) and calls one approved vision provider (section 7).
 6. The model returns JSON marks. The core validates them against the
-   schema, then broadcasts them to the signed-in owner over the existing
-   authenticated loopback.
+   schema and returns them to HQ, which broadcasts them to the signed-in
+   owner over the existing authenticated loopback.
 7. The overlay maps the marks from the captured region to screen points and
    draws rings for at most 8 seconds. Any key, click or new question clears
    them.
