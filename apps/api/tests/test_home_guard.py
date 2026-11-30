@@ -1,12 +1,12 @@
 import conftest
 import pytest
 
-from super_agent_voice import config, ledger, local_adapter, memory, tier1
+from super_agent_voice import config, ledger, memory, tier1
 
 
 def test_no_default_path_points_into_the_real_data_folder():
     real = conftest.REAL_DATA
-    for path in (ledger.DB_PATH, memory.DB_PATH, tier1.AUDIT_LOG, config.TOKEN_FILE, local_adapter.MODEL_DIR):
+    for path in (ledger.DB_PATH, memory.DB_PATH, tier1.AUDIT_LOG, config.TOKEN_FILE):
         assert real not in path.parents and path != real, path
 
 

@@ -564,3 +564,10 @@ R-H.2 after the live voice run. PR [#67](https://github.com/abhishek3059/super-a
 merged as `f360e28`, removing R-02.F2. PR [#69](https://github.com/abhishek3059/super-agent/pull/69)
 merged as `68a6514`, expanding `.gitignore` to comprehensively block secret files,
 caches, and build artifacts.
+
+## Local voice stack removed (2026-11-30)
+
+The owner decided on 2026-11-20 that the project uses cloud APIs. On 2026-11-30 the local
+adapter, Ollama planner, LFM3 and Kokoro locks, the distiller and the opt-in Gemini
+planner check were deleted ([record](docs/implementation/remove-local-voice-stack.md),
+roadmap R-R.7). The cloud voice orchestrator is R-M.20.

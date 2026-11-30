@@ -31,6 +31,7 @@ goes in [descisions.md](../../descisions.md).
 | 2026-11-20 | [Hermes gateway startup inside HQ](2026-11-20-hq-hermes-gateway-compatibility.md) | Check the worker, runtime paths and per-bot listener requirements |
 | 2026-11-20 | [HQ browser voice worklet](2026-11-20-hq-browser-voice-worklet.md) | Load the worklet under the production script policy and check voice before opening the microphone |
 | 2026-11-21 | [Integrated HQ pilot checks](2026-11-21-hq-pilot-checks.md) | Timing-independent assertions and mandatory Linux containment checks |
+| 2026-11-30 | [Local voice stack removed](2026-11-30-local-voice-stack-removed.md) | Local models did not fit the hardware; cloud APIs are the path |
 
 ## How to add a note
 

@@ -1,5 +1,7 @@
 # PH-02 evidence record: ledger, policy, and fixed workers (R-02.1 to R-02.5)
 
+> Note 2026-11-30: the local adapter wiring, `gemini_planner.py` and the tests `test_the_adapter_opens_and_closes_its_session` and `test_voice_turn_completes_while_job_running` were removed in chore/remove-local-voice-stack (see [removal record](remove-local-voice-stack.md)). R-02.F5 and R-02.2 still hold at the library level: the remaining session tests in `test_delegation.py` cover `delegation.Service`, for example `test_a_replaced_session_is_refused_and_its_running_job_keeps_running`, `test_cancel_from_a_stale_session_is_refused` and `test_only_the_jobs_own_session_can_cancel_it`.
+
 | Field | Value |
 | --- | --- |
 | Date | 2026-11-20 |
