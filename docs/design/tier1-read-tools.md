@@ -5,7 +5,7 @@
 | Status | Proposal, built on branch `feat/t1-local-tools` ahead of the roadmap order. Not accepted. R-A.4 and R-A.5 stay unticked. |
 | Decision | [DEC-18](../../descisions.md#dec-18), tier T1: read-only access to calendar, email, notes, and allowlisted folders |
 | Approval | [Tier 1 exception record](../approvals/tier1-local-exception.md) |
-| Code | `apps/api/src/super_agent_voice/tier1.py`, wired in `local_adapter.py` |
+| Code | `apps/api/src/super_agent_voice/tier1.py`, was wired in `local_adapter.py`, which was removed on 2026-11-30 (R-M.20 rewires it) |
 
 ## What the assistant can do
 

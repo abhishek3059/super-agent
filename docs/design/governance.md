@@ -8,6 +8,8 @@
 | Roadmap | On the roadmap as R-02.7 in PH-02, the current phase since PR #58 merged on 2026-11-19 (section 6.2). |
 | Related | [brain overview](brain/overview.md), [brain memory](brain/memory.md), [agent backend](agent-backend.md), [tier 1 read tools](tier1-read-tools.md), [local memory](local-memory-reminders.md), [DEC-18](../../descisions.md#dec-18) |
 
+> Update 2026-11-30: `local_adapter.py`, `distill.py` and their tests were removed ([record](../implementation/remove-local-voice-stack.md)). Where this design names them, read it as the inventory of what the cloud orchestrator (R-M.20) must rebuild.
+
 ## 1. The recommendation
 
 The request was one "governance" module that holds intent routing,
@@ -29,7 +31,7 @@ in three, because only one of the three can authorize anything.
 tool scope, the closed reason set `REASONS` (lines 18-28) and the rule that
 refusals carry a fixed code (lines 31-38). It already has no model, no
 network, and no clock of its own (lines 3-8). What is missing is the
-turn-level checks that today live inside `local_adapter.call_tool`. They move
+turn-level checks that lived inside `local_adapter.call_tool` (removed on 2026-11-30; the cloud orchestrator, R-M.20, will call `policy.decide`). They move
 into `policy.py`. Nothing else is renamed.
 
 ## 2. Inventory of existing checks
