@@ -105,6 +105,10 @@ R-M.19
 R-M.20
 R-M.21
 R-M.22
+R-M.23 human
+R-M.24
+R-M.25
+R-M.26
 R-A.1 human
 R-A.2 human
 R-A.3
@@ -114,6 +118,8 @@ R-A.6 human
 R-A.7
 R-A.8 human
 R-A.9
+R-A.10 human
+R-A.11
 R-H.1 human
 R-H.2
 R-H.3

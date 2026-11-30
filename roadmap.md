@@ -202,10 +202,14 @@ Design input: [brain overview](docs/design/brain/overview.md) and [memory design
 - [ ] R-M.20 Rebuild L1 session memory and the distiller trigger in the cloud voice orchestrator, with tests; the local adapter was removed on 2026-11-30 (needs R-A.2 and an approved cloud voice route, see [PR #71](https://github.com/abhishek3059/super-agent/pull/71)). Evidence: none yet
 - [ ] R-M.21 Episodes and decisions stores with hybrid retrieval: FTS5 keyword search plus embeddings from an approved cloud provider in memory.db, each embedding deleted with its source row and counted by forget, with tests (needs R-A.2, R-M.7, R-M.12). Evidence: none yet
 - [ ] R-M.22 Planner phase per the [planner-phase proposal](docs/design/brain/planner-phase.md): intent gate that fails closed, a personalized brief from L1 to L3 through the context assembler, missing information handed to the R-04.2 clarifying flow, and the brief admitted by policy.admit with no new authority, with tests (needs R-M.3, R-M.21, R-02.7 slice 2b). Evidence: none yet
+- [ ] R-M.23 [human] A maintainer decides the [job pipeline proposal](docs/design/brain/job-pipeline.md) open decisions OD-P1 to OD-P6 and records them, adding DEC-25 to the decisions register if approved. Evidence: none yet
+- [ ] R-M.24 Owner-scoped job control: any authenticated session of the owner may query or cancel a job by id, the session id kept as provenance, replacing the session-bound refusal of R-02.F5, with tests (needs R-M.23, R-02.F4). Evidence: none yet
+- [ ] R-M.25 HQ hands voice tasks to the ledger: send_task creates a job and returns its id, the server marks completion by job id, and the call speaks only result-handler briefs, never raw replies, with tests (needs R-M.23, R-M.17, R-02.F4). Evidence: none yet
+- [ ] R-M.26 Executor adapter seam on the ledger: our own script worker as the default and Hermes as an optional adapter with a deadline and receipts, with tests (needs R-M.23, R-02.F3). Evidence: none yet
 
 ## Parallel track A: capability ladder (DEC-18)
 
-Tiers are defined in [DEC-18](descisions.md#dec-18). R-A.1 and R-A.2 can happen any time. R-A.3 starts after PH-01 is done and R-A.1 and R-A.2 are ticked. R-A.4 and R-A.5 start after RT-G02 (PH-02 exit). R-A.6 to R-A.9 start after RT-G03 (PH-03 exit). Each tier is built only after its design item is ticked. This track gates no phase and moves no gate.
+Tiers are defined in [DEC-18](descisions.md#dec-18). R-A.1 and R-A.2 can happen any time. R-A.3 starts after PH-01 is done and R-A.1 and R-A.2 are ticked. R-A.4 and R-A.5 start after RT-G02 (PH-02 exit). R-A.6 to R-A.9 start after RT-G03 (PH-03 exit). R-A.10 starts after R-M.23; its DEC names the DEC-18 tier that sandboxed scripts and browser driving fall under. Each tier is built only after its design item is ticked. This track gates no phase and moves no gate.
 
 - [x] R-A.1 [human] Both maintainers approve DEC-18 and the matching REQ-08 and AGENTS.md section 5 edits. Evidence: [approval record](docs/approvals/capability-ladder-decision.md), [PR 35](https://github.com/abhishek3059/super-agent/pull/35)
 - [x] R-A.2 [human] Data-boundary and cost decision for real voice and personal data sent to a cloud provider (REQ-13, free-tier training, the $0 cap). Evidence: [R-A.2 decision record](docs/approvals/r-a2-cloud-personal-data.md)
@@ -216,6 +220,8 @@ Tiers are defined in [DEC-18](descisions.md#dec-18). R-A.1 and R-A.2 can happen 
 - [ ] R-A.7 T2 reversible writes built behind the policy layer, with negative tests. Evidence: none yet
 - [ ] R-A.8 [human] T3 consequential-action design (on-device approval, shell and recipient allowlists, kill switch) approved after independent security review. Evidence: none yet
 - [ ] R-A.9 T3 consequential actions built behind the policy layer, with negative tests. Evidence: none yet
+- [ ] R-A.10 [human] Capability broker and sandboxed script design per the [job pipeline proposal](docs/design/brain/job-pipeline.md) approved after independent security review, with its DEC. Evidence: none yet
+- [ ] R-A.11 Capability broker built: generated scripts run sandboxed and reach the network, files and secrets only through broker calls that pass policy.decide, with negative tests (needs R-A.10). Evidence: none yet
 
 ## Parallel track H: Jarvis HQ local team (DEC-23)
 
