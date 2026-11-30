@@ -6,7 +6,7 @@
 | Tier | T2 under [DEC-18](../../descisions.md#dec-18): reversible writes to the assistant's own store, logged, with an undo path |
 | Approval | [Out-of-order record](../approvals/local-memory-exception.md) |
 | Reference | Roamies design reference, section 1 (ideas only), in [PR 44](https://github.com/abhishek3059/super-agent/pull/44) |
-| Code | `apps/api/src/super_agent_voice/memory.py`, wired in `local_adapter.py` |
+| Code | `apps/api/src/super_agent_voice/memory.py`, was wired in `local_adapter.py`, which was removed on 2026-11-30 (R-M.20 rewires it) |
 
 ## What the assistant can do
 

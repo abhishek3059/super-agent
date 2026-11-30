@@ -18,9 +18,9 @@ Claims about external packages are marked UNVERIFIED.
 | Fact | Source |
 | --- | --- |
 | As written (before 2026-11-19): current phase PH-01. PH-01 closed on 2026-11-19 and the current phase is PH-02; see the roadmap. PH-02 and PH-04 items are not ticked. | [roadmap.md](../../roadmap.md) |
-| Built on this branch (slices 1 to 6, section 10): ledger, limits and admission, runner, planner seam with a scripted fake, dynamic graph, and `delegate_task` in the local text conversation loop (off by default, `SUPER_AGENT_DELEGATE`). A local Ollama planner is wired in ([record](../implementation/local-planner.md)); a cloud planner would still be refused personal data. The two fixed workers do not exist. | [records](../implementation/agent-backend-delegation.md); the older [brain overview, section 1](brain/overview.md#1-what-exists-today) predates them |
+| Built (slices 1 to 6, section 10): ledger, limits and admission, runner, planner seam with a scripted fake, dynamic graph, and the `delegate_task` tool schema. The local conversation loop and the Ollama planner that wired them were removed on 2026-11-30; the cloud orchestrator (R-M.20) will wire them again. A cloud planner would still be refused personal data. The two fixed workers do not exist. | [records](../implementation/agent-backend-delegation.md); the older [brain overview, section 1](brain/overview.md#1-what-exists-today) predates them |
 | The voice adapter seam is `VoiceAdapter` (`start`, `enqueue_audio`, `end_audio_stream`, `interrupt`, `events`, `close`). | [adapter.py](../../apps/api/src/super_agent_voice/adapter.py) |
-| Adapters: Gemini Live and a local cascade. | [gemini_adapter.py](../../apps/api/src/super_agent_voice/gemini_adapter.py), [local_adapter.py](../../apps/api/src/super_agent_voice/local_adapter.py) |
+| Adapters: Gemini Live (the local cascade was removed on 2026-11-30). | [gemini_adapter.py](../../apps/api/src/super_agent_voice/gemini_adapter.py) |
 | Local memory (facts, reminders) lives in `~/.super-agent/memory.db`; it has a `context(query)` function and its own tool schemas. | [memory.py](../../apps/api/src/super_agent_voice/memory.py) |
 | Tier 1 read-only tools (files, calendar, notes, mail) are opt-in through `SUPER_AGENT_T1`. They read real local data. | [tier1.py](../../apps/api/src/super_agent_voice/tier1.py), [tier 1 design](tier1-read-tools.md) |
 | Fixed tools: `calculate`, `current_time`. | [tools.py](../../apps/api/src/super_agent_voice/tools.py) |
@@ -301,8 +301,8 @@ Proposed build order, each slice with its test:
    by default: [implementation record](../implementation/agent-backend-delegation.md).
 7. **Gemini text model** behind the seam. Test: opt-in live check, synthetic
    data, key from the environment, timing and state logged only. Built, offline
-   only: the class and the opt-in `planner_check` command exist, the live check
-   is not run, and nothing in the conversation uses it (admission still
+   only: the class existed, the class and its Gemini mode of `planner_check` were removed on 2026-11-30, the live check
+   was not run, and nothing in the conversation uses it (admission still
    refuses a cloud planner for personal data):
    [implementation record](../implementation/agent-backend-gemini-planner.md).
 8. **Evaluation set** of about 20 tasks. Test: a deterministic run on the fake

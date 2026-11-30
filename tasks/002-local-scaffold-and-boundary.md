@@ -12,7 +12,7 @@ Current status (2026-11-15): the local streaming boundary is implemented and
 was independently reviewed at commits `5de7293` and `d5808c6`. Authentication,
 throttling, expiry, Host/Origin checks, CSP, and bounded teardown exist. The
 console now also accepts an opt-in Gemini adapter and a local adapter
-(`SUPER_AGENT_ADAPTER`); the fake adapter stays the default. That code, and
+(`SUPER_AGENT_ADAPTER`); the fake adapter stays the default. Note 2026-11-30: the local adapter was removed ([record](../docs/implementation/remove-local-voice-stack.md)). That code, and
 the other adapters and tools merged after the review, were reviewed in the
 [R-01.10 boundary review](../docs/reviews/r01-10-boundary-review.md) on
 2026-11-19. Development commands are in

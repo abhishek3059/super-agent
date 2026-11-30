@@ -8,6 +8,8 @@
 | Roadmap | On the roadmap as R-02.7 in PH-02, the current phase since PR #58 merged on 2026-11-19 (section 6.2). |
 | Related | [brain overview](brain/overview.md), [brain memory](brain/memory.md), [agent backend](agent-backend.md), [tier 1 read tools](tier1-read-tools.md), [local memory](local-memory-reminders.md), [DEC-18](../../descisions.md#dec-18) |
 
+> Update 2026-11-30: `local_adapter.py`, `distill.py` and their tests were removed ([record](../implementation/remove-local-voice-stack.md)). Where this design names them, read it as the inventory of what the cloud orchestrator (R-M.20) must rebuild.
+
 ## 1. The recommendation
 
 The request was one "governance" module that holds intent routing,
@@ -29,7 +31,7 @@ in three, because only one of the three can authorize anything.
 tool scope, the closed reason set `REASONS` (lines 18-28) and the rule that
 refusals carry a fixed code (lines 31-38). It already has no model, no
 network, and no clock of its own (lines 3-8). What is missing is the
-turn-level checks that today live inside `local_adapter.call_tool`. They move
+turn-level checks that lived inside `local_adapter.call_tool` (removed on 2026-11-30; the cloud orchestrator, R-M.20, will call `policy.decide`). They move
 into `policy.py`. Nothing else is renamed.
 
 ## 2. Inventory of existing checks
@@ -104,6 +106,7 @@ class Turn:
     """Facts set by trusted code for one conversation turn. Never model claims."""
     heard: str | None      # the user's own transcript this turn, None outside a voice turn
     read_untrusted: bool   # a tier 1 read already ran this turn
+    enabled: frozenset     # tool names switched on this turn (slice 2)
 
 @dataclass(frozen=True)
 class Decision:
@@ -118,9 +121,13 @@ Rules for `decide`:
 1. It is pure: no model, no I/O, no clock. It never raises. Any bad input
    (unknown tool type, a non-bool fact, a non-`Turn`) is
    `Decision("deny", "input_invalid")`.
-2. Tool names it does not govern return allow. Their own handlers and the
-   checks in section 2.4 still run. This keeps slice 1 small; a default-deny
-   list of known names is slice 2.
+2. Since slice 2 a name is allowed only if it is in `Turn.enabled`, the set
+   of tool names trusted code has switched on for this turn. Anything else,
+   switched off or unknown, is `deny` with `tool_disabled`, which callers
+   show as "no such tool". Tier 1 names keep their own enabled-name check and
+   audit in `tier1.py` (section 2.4), so the caller does not pass them to
+   the gate. No code calls `decide` today: its caller, the local adapter,
+   was removed on 2026-11-30, and the cloud orchestrator (R-M.20) will call it.
 3. `"confirm"` exists in the type because a later tier needs it (T3,
    on-device approval). Until a reviewed confirmation path exists, every
    caller treats `"confirm"` as deny. No rule returns it in slices 1 to 3.
@@ -204,7 +211,10 @@ existing tests pass unchanged; new tests are added only for `decide`.
 **Slice 2: switches and default deny.** Move the "no such tool" switch checks
 into `decide` with `tool_disabled`, and make unknown tool names deny. Tests:
 `test_memory_is_off_by_default_and_offered_only_when_on` and the delegation
-switch tests, unchanged.
+switch tests, unchanged. **Built** on branch `feat/ph02-ledger-policy` in
+`policy.decide`. Its caller and the `SUPER_AGENT_DELEGATE` handling lived in
+`local_adapter.py`, removed on 2026-11-30, so `decide` has no caller until
+R-M.20.
 
 **Slice 2b (behaviour change): GR-1.** Add the delegation request pattern.
 Needs its own tests and a note in the [brain overview](brain/overview.md)
@@ -213,11 +223,17 @@ butler table. Pairs with R-A.3.
 **Slice 3: job-side moves.** Move the planner locality check
 (`planner.py` 150-161) and `Runner._tools` (`runner.py` 176-185) into pure
 `policy.py` functions that the planner and runner call. Tests:
-`test_planner.py`, `test_runner.py`, `test_delegation.py`, unchanged.
+`test_planner.py`, `test_runner.py`, `test_delegation.py`, unchanged. **Built** on branch `feat/ph02-ledger-policy` as
+`policy.check_planner_locality` and `policy.offered_tools`. The planner and
+runner still collect the facts (`model.is_local`, the tier 1 and memory
+switches); a fact that cannot be read counts as not local or off.
 
 **Slice 4: bound the distiller.** After `feat/memory-distiller` merges, the
 distill job asks the gate before its ledger write: memory on, model local,
-user turns only. Its content filters stay in `distill.py`.
+user turns only. Its content filters stay in `distill.py`. **Removed
+2026-11-30:** it was built on `feat/ph02-ledger-policy` as `policy.may_distill`,
+then dropped when PR 85 removed the distiller writer, so nothing called it. A
+future distiller must add its own gate check.
 
 ## 6. Conflicts and open decisions
 
@@ -270,3 +286,32 @@ No `governance-gate-exception.md` record is needed. Slice 1 is built
 - **OD-G6.** The roadmap item, its phase, and whether an exception is needed.
   Answered as a proposal by the roadmap PR: R-02.7 in PH-02, no exception.
   It takes effect when a maintainer approves or merges that PR.
+
+
+## 7. Proposal for OD-G5: put delegation behind an explicit user action
+
+The conversation can respond to ambiguity with empathy, an answer, or one short
+clarifying question. It cannot turn an interpretation of the user's intent or
+tone into permission to create a job. The policy gate makes no claim about
+emotion. This design uses no local model and sends no new data to a provider.
+
+1. **Explicit task draft and local confirmation (recommended).** The assistant
+   can offer a bounded task draft. The user reviews its action and scope and
+   submits it in the local console. The policy gate accepts only a fresh,
+   single-use confirmation tied to the current session and that exact draft.
+   A missing, stale, or altered confirmation denies delegation. A model signal
+   may only tighten the gate. This handles paraphrases and multiple languages,
+   but adds a click to a voice request.
+2. **Separate task input in the local console.** The user enters the task
+   directly in a dedicated field. Submitting it expresses intent and starts the
+   same policy checks. This is straightforward to enforce, but the user has to
+   repeat or type a request made in conversation.
+3. **Ask once with no delegation when no local action is available.** The
+   assistant can ask whether the user wants help, then explain how to submit
+   the task. The voice reply alone grants no permission. This preserves advice
+   in a voice-only session at the cost of a separate step to start any task.
+
+Before implementing slice 2b, record whether the explicit local task control
+is acceptable for voice-originated work. The acceptance cases are venting with
+no job created, an explicit request with a matching user submission, and a
+model-only claim that is denied.

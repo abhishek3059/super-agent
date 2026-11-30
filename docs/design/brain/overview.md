@@ -27,7 +27,7 @@ Facts, with their source. Everything else in this pack is proposed.
 | The Gemini adapter uses one fixed system instruction and passes no tools. It has no reconnect, session resumption, or context compression. | [gemini_adapter.py](../../../apps/api/src/super_agent_voice/gemini_adapter.py) |
 | One voice session at a time, capped at 15 minutes, limits enforced in code. | [config.py](../../../apps/api/src/super_agent_voice/config.py) |
 | There is no ledger, no memory store, no planner, and no worker in the repository. | [architecture.md](../../../architecture.md) status row |
-| A fully local adapter (speech to text, an Ollama model, text to speech) is proposed in open [PR 36](https://github.com/abhishek3059/super-agent/pull/36). It keeps a 12-message in-memory history, gives the model no tools, and is not merged. | PR 36, `local_adapter.py` |
+| A fully local adapter (speech to text, an Ollama model, text to speech) was merged from [PR 36](https://github.com/abhishek3059/super-agent/pull/36) and removed on 2026-11-30 ([record](../../implementation/remove-local-voice-stack.md)). | PR 36 |
 | Cloud calls may carry synthetic data only. Personal microphone audio stays local. Budget is $0. Job metadata is deleted 14 days after a terminal state (24 hours until the 2026-11-15 amendment). | [PH-00 setup decisions](../../approvals/ph-00-setup-decisions.md) |
 | [DEC-18](../../../descisions.md#dec-18) (the capability ladder) is proposed and awaits `abhishek3059`. | [capability ladder decision](../../approvals/capability-ladder-decision.md) |
 | Persistent memory is named as an extension that needs its own approval. | [RT-G05](../../../prd.md#rt-g05) |

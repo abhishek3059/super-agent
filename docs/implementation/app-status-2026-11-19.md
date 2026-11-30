@@ -9,7 +9,7 @@ Facts below were checked against `origin/develop` at commit 6eac576. Items marke
 - Today this is a private voice chatbot with a notebook.
 - Beside it sits a background job engine (ledger, runner, LangGraph, verifier) that voice cannot fully talk to.
 - It forgets between sessions except for word-matched notes, cannot report what its jobs did, and never speaks first.
-- Emotional care is one prompt line ([local_adapter.py](../../apps/api/src/super_agent_voice/local_adapter.py) line 44), with no detection.
+- Emotional care is one prompt line (local_adapter.py line 44), with no detection.
 - On a 4 GB GPU the model is small, so the fix is plumbing (state, briefs, timing), not a smarter model.
 
 ## 2. What works today
@@ -21,7 +21,7 @@ Facts below were checked against `origin/develop` at commit 6eac576. Items marke
 | PH-01 | Closed by PR 58 | [phase PR log](phase-prs.md) |
 | Governance gate | Slice 1 of `policy.decide` merged (PR 62). Slices 2 to 4 are open (R-02.7) | [slice 1 record](governance-gate-slice1.md) |
 | Memory | Facts and reminders in SQLite, opt-in, forget and undo; retrieval is shared-word overlap in `context` ([memory.py](../../apps/api/src/super_agent_voice/memory.py) line 545) | [local memory test](local-memory-test.md) |
-| Distiller | Local distiller writes `inferred` notes (PR 61); it skips other people on purpose ([distill.py](../../apps/api/src/super_agent_voice/distill.py) line 25) | [distiller record](memory-distiller.md) |
+| Distiller | Local distiller writes `inferred` notes (PR 61); it skips other people on purpose (distill.py line 25) | [distiller record](memory-distiller.md) |
 | Task layer | Ledger, runner, LangGraph, verifier; read-only tools only; off by default | [graph](agent-backend-graph.md), [runner](agent-backend-runner.md), [ledger](agent-backend-ledger.md) |
 
 Branch only, not merged, no PR (`origin/feat/local-planner`, commit 5a1ff92): a local Ollama planner. Per the
@@ -32,13 +32,13 @@ the 25 s model timeout. Three runs is not a quality measure. I read this from th
 
 | Group | Gap | Roadmap | Effort |
 | --- | --- | --- | --- |
-| Memory | No cross-session recap; history is the last 12 messages in RAM ([local_adapter.py](../../apps/api/src/super_agent_voice/local_adapter.py) line 236) | BR-6 brief in R-M.19; day book R-M.8; no plain recap item | M |
+| Memory | No cross-session recap; history is the last 12 messages in RAM (local_adapter.py line 236) | BR-6 brief in R-M.19; day book R-M.8; no plain recap item | M |
 | Memory | Retrieval is word overlap, so "my sister" misses "Priya" | OD-4 (full-text search first), R-M.1 | S-M |
 | Memory | No contradiction, decay, or supersede | R-M.14 [human], R-M.15, R-M.16 | M |
 | Understanding | No intent or emotion reading to pick the response type; GR-1 blocked | OD-G5 open, slice 2b | M |
 | Understanding | No clarifying-question flow; graph refuses `ask_user` ([graph.py](../../apps/api/src/super_agent_voice/graph.py) line 93) | R-04.2 | M |
 | Proactivity | Job results never reach the conversation | R-M.17 | M |
-| Proactivity | Prompt forbids ending with a question or an offer ([local_adapter.py](../../apps/api/src/super_agent_voice/local_adapter.py) line 46) | not on roadmap | S |
+| Proactivity | Prompt forbids ending with a question or an offer (local_adapter.py line 46) | not on roadmap | S |
 | Proactivity | No scheduled or triggered jobs | not on roadmap | M |
 | Task | No `query_ledger`, `cancel_task`, `steer_task` in voice | R-M.4, R-M.5 | M |
 | Task | Read-only tools only, no writes | R-A.6 to R-A.9 | L |
@@ -80,7 +80,7 @@ All are proposals. None is approved.
 
 ### 4.5 Learning relations on the go
 - Example: "my mom likes apples", "Alice is my mom". Store entity, alias, relation. Local only.
-- Exists: the distiller skips facts about other people on purpose ([distill.py](../../apps/api/src/super_agent_voice/distill.py) line 25, and the third-party rule near line 30).
+- Exists: the distiller skips facts about other people on purpose (distill.py line 25, and the third-party rule near line 30).
 - Missing: an entity, alias, and relation store, and a way to inspect and correct it.
 - Roadmap: not on roadmap (nearest: R-M.6, R-M.12).
 - Blocking decision: the owner must allow facts about other people, since the distiller design bars them (design 9.5 rule 3).

@@ -31,9 +31,8 @@ AUDIT_LOG = Path.home() / ".super-agent" / "tool-audit.log"
 
 MAX_FACTS, MAX_REMINDERS, MAX_TEXT, MAX_FORGET = 150, 200, 240, 5
 _UNDO_HOURS = 24
-# Learned records (docs/design/brain/memory.md section 9): inferred by the local distiller, never authority.
-MAX_LEARNED, MAX_LEARNED_TEXT, LEARNED_DAYS, BLOCK_DAYS = 200, 200, 90, 30
-LEARNED_KINDS = ("preference", "decision", "fact", "commitment", "habit")
+# Learned records (docs/design/brain/memory.md section 9): inferred, never authority. The distiller that wrote them was removed on 2026-11-30; list_memory, context, forget, undo_forget and the purge still handle the table.
+MAX_LEARNED, BLOCK_DAYS = 200, 30
 
 NO_TOOL = "error: no such tool."
 BAD_ARGS = "error: invalid arguments."
@@ -121,6 +120,9 @@ def _db() -> Iterator[sqlite3.Connection]:
             con.execute("DELETE FROM facts WHERE deleted_at < ?", (cutoff,))
             con.execute("DELETE FROM reminders WHERE deleted_at < ?", (cutoff,))
             con.execute("DELETE FROM learned WHERE deleted_at < ?", (cutoff,))
+            now = _stamp()
+            con.execute("DELETE FROM learned WHERE expires_at <= ?", (now,))  # expired inferred text is deleted, not just hidden
+            con.execute("DELETE FROM learned_block WHERE until <= ?", (now,))
             yield con
             con.commit()
         except BaseException:
@@ -357,43 +359,6 @@ def _learned(db: sqlite3.Connection, now: datetime | None = None) -> list[tuple[
                       (_iso(now or datetime.now(UTC)),)).fetchall()
 
 
-def apply_learned(items: list[tuple[str, str]], session_epoch: str, now: datetime | None = None) -> dict[str, int]:
-    """Stores distilled (kind, text) pairs in ONE transaction. Text must already be validated.
-
-    Returns counts only. An item equal to a live record reinforces it; one equal to a
-    forgotten record (blocked for 30 days) or beyond the cap is dropped. Expired rows
-    and expired blocks are swept first.
-    """
-    now = (now or datetime.now(UTC)).astimezone(UTC)
-    stamp, expires = _iso(now), _iso(now + timedelta(days=LEARNED_DAYS))
-    counts = {"added": 0, "reinforced": 0, "blocked": 0, "full": 0, "duplicate": 0}
-    with _db() as db:
-        db.execute("DELETE FROM learned WHERE expires_at <= ?", (stamp,))
-        db.execute("DELETE FROM learned_block WHERE until <= ?", (stamp,))
-        live = {_norm(t): i for i, t in db.execute("SELECT id, text FROM learned WHERE deleted_at IS NULL")}
-        blocked = {k for (k,) in db.execute("SELECT key FROM learned_block")}
-        seen = {_norm(t) for (t,) in db.execute("SELECT text FROM facts WHERE deleted_at IS NULL")}  # already remembered
-        for kind, text in items:
-            norm = _norm(text)
-            if norm in seen:
-                counts["duplicate"] += 1
-            elif _key(text) in blocked:
-                counts["blocked"] += 1
-            elif norm in live:
-                db.execute("UPDATE learned SET reinforced_count = reinforced_count + 1, last_seen_at = ?, "
-                           "expires_at = ? WHERE id = ?", (stamp, expires, live[norm]))
-                counts["reinforced"] += 1
-            elif len(live) >= MAX_LEARNED:
-                counts["full"] += 1
-            else:
-                live[norm] = db.execute(
-                    "INSERT INTO learned(kind, text, session_epoch, created_at, last_seen_at, expires_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?)", (kind, text, session_epoch, stamp, stamp, expires)).lastrowid
-                counts["added"] += 1
-            seen.add(norm)
-    return counts
-
-
 # --- public API ---------------------------------------------------------
 
 @_tool
@@ -611,11 +576,6 @@ def flag() -> bool:
     if choice not in ("on", "off"):
         raise RuntimeError("SUPER_AGENT_MEMORY must be 'on' or 'off'")
     return choice == "on"
-
-
-def learning() -> bool:
-    """SUPER_AGENT_LEARN: exactly 'on' enables the distiller. Unset, 'off' or anything else is off."""
-    return os.environ.get("SUPER_AGENT_LEARN") == "on"
 
 
 def enabled() -> bool:

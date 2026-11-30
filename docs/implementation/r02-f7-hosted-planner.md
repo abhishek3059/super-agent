@@ -1,5 +1,7 @@
 # R-02.F7: provider-neutral hosted planner
 
+> Note 2026-11-30: the Gemini mode of `planner_check` was removed in chore/remove-local-voice-stack. The `--hosted` mode below stays, and `--hosted` is now required. The local adapter and the Ollama planner were removed too, so no delegate path is wired in the core until R-M.20; the body below that says `local_adapter._service()` builds `Service(OllamaPlanner())` is history.
+
 | Field | Value |
 | --- | --- |
 | Date | 2026-11-21 |
