@@ -125,8 +125,9 @@ Rules for `decide`:
    of tool names trusted code has switched on for this turn. Anything else,
    switched off or unknown, is `deny` with `tool_disabled`, which callers
    show as "no such tool". Tier 1 names keep their own enabled-name check and
-   audit in `tier1.py` (section 2.4), so the adapter does not pass them to
-   the gate.
+   audit in `tier1.py` (section 2.4), so the caller does not pass them to
+   the gate. No code calls `decide` today: its caller, the local adapter,
+   was removed on 2026-11-30, and the cloud orchestrator (R-M.20) will call it.
 3. `"confirm"` exists in the type because a later tier needs it (T3,
    on-device approval). Until a reviewed confirmation path exists, every
    caller treats `"confirm"` as deny. No rule returns it in slices 1 to 3.
@@ -229,11 +230,10 @@ switches); a fact that cannot be read counts as not local or off.
 
 **Slice 4: bound the distiller.** After `feat/memory-distiller` merges, the
 distill job asks the gate before its ledger write: memory on, model local,
-user turns only. Its content filters stay in `distill.py`. **Built** on branch `feat/ph02-ledger-policy` as
-`policy.may_distill`, asked in `LocalVoiceAdapter.close()` before the
-distiller thread starts. One fail-closed difference: a cloud model name now
-stops the distiller before it starts, instead of a ledger job that fails
-with `model_refused`.
+user turns only. Its content filters stay in `distill.py`. **Removed
+2026-11-30:** it was built on `feat/ph02-ledger-policy` as `policy.may_distill`,
+then dropped when PR 85 removed the distiller writer, so nothing called it. A
+future distiller must add its own gate check.
 
 ## 6. Conflicts and open decisions
 

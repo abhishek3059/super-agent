@@ -3,10 +3,10 @@
 | Field | Value |
 | --- | --- |
 | Date | 2026-11-20 |
-| Branch | `feat/ph02-ledger-policy`, stacked on PR 64 |
+| Branch | `feat/ph02-ledger-policy`, first stacked on PR 64 (merged 2026-11-20), rebased on `develop` 2026-11-30 |
 | Host | macOS, Python 3.12, Node 22, synthetic data, no network |
 | Finding | F2 in the [R-01.6 security review](../reviews/r01-6-security-review.md), B2 in the R-01.10 boundary review |
-| Why now | The [R-01.10 decisions](../approvals/r01-10-decisions.md) section 3 requires the fix before job control is reachable from a voice session. `delegate_task` and cancel already are (behind `SUPER_AGENT_DELEGATE`). |
+| Why now | The [R-01.10 decisions](../approvals/r01-10-decisions.md) section 3 requires the fix before job control is reachable from a voice session. On 2026-11-20 `delegate_task` and cancel were reachable through the local adapter (behind `SUPER_AGENT_DELEGATE`). PR 85 removed that adapter on 2026-11-30; HQ `send_task` creating core ledger jobs (R-02.5) makes job control reachable again. |
 
 ## The problem
 
@@ -70,7 +70,7 @@ permission granted, audio context streamed 16 kHz PCM frames to `apps/api`,
 audio level meters animated, mute/unmute functioned, and session cleanly closed
 after 3-4 minutes of live testing.
 
-Results: `apps/api`: 1387 passed, 5 skipped (macOS, Python 3.12; the 3 opt-in PostgreSQL tests skip without a database). `npm run check`: 0 errors. Web console: voice-session self-test 73 cases, ui 48, epoch 8, all PASS; `npm run build` passes.
+Results before the rebase: `apps/api` 1387 passed, 5 skipped (macOS, Python 3.12). Current: 1266 passed, 3 skipped at `4208210` (macOS, Python 3.12, after the 2026-11-30 rebase on `develop`; the 3 opt-in PostgreSQL tests skip without a database). `npm run check`: 0 errors. Web console: voice-session self-test 73 cases, ui 48, epoch 8, all PASS; `npm run build` passes.
 
 ## Limits
 

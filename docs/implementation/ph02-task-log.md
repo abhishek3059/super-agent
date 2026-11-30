@@ -96,9 +96,17 @@ libpq settings cannot redirect it. The three integration cases passed against
 a throwaway PostgreSQL 17 listener with a non-loopback address in the test
 process environment. Session replacement and closure now serialize with
 delegation admission and cancellation. The focused regression tests passed, and the latest full macOS API suite
-reported 1388 passed and 5 skipped. The voice adapter closes its session off
-the event loop.
+reported 1388 passed and 5 skipped. The voice adapter closed its session off
+the event loop (that adapter change was dropped on 2026-11-30, below).
 
-PR 68 remains stacked on open PR 64 and currently conflicts with `develop`.
-GitHub reports no checks for the published PR 68 head. The revised code and
-tests are local.
+### Rebase on `develop` (2026-11-30)
+
+PR 64 merged on 2026-11-20. PR 85 then removed `local_adapter.py`, `distill.py`
+and the local planners, so PR 68 was rebased on `develop`. Edits to the removed
+files and two delegation tests that drove the local adapter were dropped, and
+`policy.may_distill` was removed because nothing called it. `policy.decide` has
+no caller until R-M.20. At `4208210`: `apps/api` 1266 passed, 3 skipped; web
+voice-session self-test 73 cases PASS; `npm run check` 0 errors. The 3
+PostgreSQL cases passed again on PostgreSQL 17.9
+([saved output](evidence/r02-f3-postgres-run-20261130.txt)). The PR is
+mergeable and its checks ran on GitHub.

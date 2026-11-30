@@ -3,9 +3,9 @@
 | Field | Value |
 | --- | --- |
 | Date | 2026-11-20 |
-| Branch | `feat/ph02-ledger-policy`, stacked on PR 64 |
+| Branch | `feat/ph02-ledger-policy`, first stacked on PR 64 (merged 2026-11-20), rebased on `develop` 2026-11-30 |
 | Host | macOS, Python 3.12, SQLite ledger, synthetic data, no network |
-| Suite result | `apps/api`: 1387 passed, 5 skipped (macOS, Python 3.12; the 3 opt-in PostgreSQL tests skip without a database). `npm run check`: 0 errors. |
+| Suite result | Before the rebase: `apps/api` 1387 passed, 5 skipped (macOS, Python 3.12). Current: 1266 passed, 3 skipped at `4208210` (macOS, Python 3.12, after the 2026-11-30 rebase on `develop`; the 3 opt-in PostgreSQL tests skip without a database). `npm run check`: 0 errors. |
 
 R-02.F3 asks that the SQLite owner ledger be the one application-owned
 truth, and that the PostgreSQL seam and the Hermes worker definitions from
@@ -24,7 +24,7 @@ Two gaps were found and closed in `ledger.py`:
 | Gap | Fix | Tests (`tests/test_ledger.py`) |
 | --- | --- | --- |
 | The generic `DATABASE_URL`, which other apps set, silently moved the owner ledger | Only `SUPER_AGENT_DATABASE_URL` is read | `test_the_generic_database_url_does_not_select_the_ledger` |
-| Any host was accepted, so job specs and receipts could leave the machine | `_pg_url` allows only `postgres` or `postgresql` on `127.0.0.1`, `localhost` or `::1`, with no libpq multi-host, `host`, `hostaddr` or `service` override. Anything else raises `LedgerError` before any connection, never echoes the URL, and does not fall back to SQLite, so there is never a second truth | `test_a_ledger_database_off_this_machine_fails_closed` (9 cases), `test_a_loopback_ledger_database_is_used` (3 cases) |
+| Any host was accepted, so job specs and receipts could leave the machine | `_connect_postgres` allows only `postgres` or `postgresql` on `127.0.0.1`, `localhost` or `::1`, with no libpq multi-host, `host`, `hostaddr` or `service` override. Anything else raises `LedgerError` before any connection, never echoes the URL, connects with a numeric loopback `hostaddr` so inherited libpq settings cannot redirect it, and does not fall back to SQLite, so there is never a second truth | `test_a_ledger_database_off_this_machine_fails_closed` (9 cases), `test_a_loopback_ledger_database_is_used` (3 cases) |
 
 A hosted database (Neon, Supabase) is therefore refused. It would send job
 instructions, which can hold personal data, to a cloud service (REQ-13). The
@@ -36,7 +36,7 @@ passed 3 of 3. It checks idempotent create, a refused key reuse, revisions and
 stale-revision refusal, the `NEXT` table, receipts for terminal states, the
 event trail, `claim_next_job`, restart recovery, and `policy.admit` writing
 through the same ledger. The test is opt-in (`SUPER_AGENT_PG_TEST_URL`) and
-skipped in CI, which has no PostgreSQL. The saved run is of the test at `9d361ed`; `1cf9994` later routed the fixture connect through `_pg_url()` and was not re-run on a server. A Unix-socket PostgreSQL URL is
+skipped in CI, which has no PostgreSQL. The first saved run ([2026-11-20](evidence/r02-f3-postgres-run-20261120.txt)) covers the code at `9d361ed`, before `_connect_postgres` and the forced `hostaddr`. The [2026-11-30 run](evidence/r02-f3-postgres-run-20261130.txt) covers the current code at `4208210`: 3 passed on PostgreSQL 17.9. A Unix-socket PostgreSQL URL is
 refused (no hostname); allowing one needs its own check.
 
 ## Hermes worker definitions
