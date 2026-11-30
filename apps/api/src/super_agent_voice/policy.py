@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from .ledger import MAX_SPEC_BYTES, TERMINAL, Job, LedgerError
+from .memory import NAMES as MEMORY_NAMES
 from .memory import WRITES as MEMORY_WRITES
 
 REASONS = frozenset({
@@ -29,7 +30,7 @@ REASONS = frozenset({
     "plan_invalid", "tool_out_of_scope", "model_error",
     "tool_args_invalid", "clarify_unsupported", "tracing_enabled", "model_reply_invalid", "step_failed",
     "verify_failed", "delegation_unavailable", "untrusted_read_in_turn", "not_asked",
-    "session_stale", "tool_threads_stuck", "unknown_job",
+    "session_stale", "tool_threads_stuck", "unknown_job", "tool_disabled",
 })
 
 
@@ -99,6 +100,7 @@ TIER1_APP_TOOLS = {
     "summarize": frozenset({"recent_notes", "search_notes"}),
 }
 MEMORY_TOOLS = {"answer": frozenset({"list_memory", "list_reminders"}), "summarize": frozenset()}
+TIER1_NAMES = frozenset().union(*TIER1_FILE_TOOLS.values(), *TIER1_APP_TOOLS.values())
 
 
 @dataclass(frozen=True)
@@ -310,6 +312,7 @@ class Turn:
     """Facts set by trusted code for one conversation turn. Never model claims."""
     heard: str | None      # the user's own transcript this turn, None outside a voice turn
     read_untrusted: bool   # a tier 1 read already ran this turn
+    enabled: frozenset     # tool names switched on this turn; anything else is "no such tool"
 
 
 @dataclass(frozen=True)
@@ -323,8 +326,12 @@ def decide(tool: object, turn: object) -> Decision:
     try:
         if (not isinstance(tool, str) or not isinstance(turn, Turn)
                 or type(turn.read_untrusted) is not bool
-                or not (turn.heard is None or isinstance(turn.heard, str))):
+                or not (turn.heard is None or isinstance(turn.heard, str))
+                or type(turn.enabled) is not frozenset
+                or not all(isinstance(n, str) for n in turn.enabled)):
             return Decision("deny", "input_invalid")
+        if tool not in turn.enabled:
+            return Decision("deny", "tool_disabled")  # default deny: switched off or unknown
         if (tool == "delegate_task" or tool in MEMORY_WRITES) and turn.read_untrusted:
             return Decision("deny", "untrusted_read_in_turn")  # file, note or mail text must not act over the user's data
         if tool in ASKED and turn.heard is not None and not ASKED[tool].search(turn.heard.casefold()):
@@ -332,3 +339,26 @@ def decide(tool: object, turn: object) -> Decision:
         return Decision("allow", None)
     except Exception:
         return Decision("deny", "input_invalid")
+
+
+# --- job-side gate (governance slice 3) ---------------------------------------
+
+def check_planner_locality(granted_local: object, model_local: object) -> bool:
+    """A grant made for a local planner is never used by a cloud model. Only exactly False skips the check."""
+    if granted_local is not False and model_local is not True:
+        raise PolicyError("planner_locality_invalid")
+    return True
+
+
+def offered_tools(admitted: object, t1_enabled: object, memory_on: object) -> frozenset:
+    """Live switches narrow a job's grant: tier 1 only while its group is on, memory only while memory is on.
+    Pure and total: bad input offers nothing."""
+    try:
+        if (type(admitted) is not frozenset or type(t1_enabled) is not frozenset or type(memory_on) is not bool
+                or not all(isinstance(t, str) for t in admitted)):
+            return frozenset()
+        return frozenset(t for t in admitted if (t not in TIER1_NAMES or t in t1_enabled)
+                         and (memory_on or t not in MEMORY_NAMES))
+    except Exception:
+        return frozenset()
+

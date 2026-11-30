@@ -386,6 +386,27 @@ def test_cancel_from_a_stale_session_is_refused(services):
     assert service.cancel(job_id, "old")["state"] in ("cancelled", "cancel_requested")
 
 
+def test_session_is_kept_live_until_admission_and_cancel_complete(services, monkeypatch):
+    model = Gate([PLAN])
+    service = services(model)
+    service.open_session("s1")
+
+    def check_lock(original):
+        def guarded(*args, **kwargs):
+            if service._session_lock.acquire(blocking=False):
+                service._session_lock.release()
+                pytest.fail("session can be retired during a ledger mutation")
+            return original(*args, **kwargs)
+        return guarded
+
+    monkeypatch.setattr(policy, "admit", check_lock(policy.admit))
+    monkeypatch.setattr(service._runner, "cancel", check_lock(service._runner.cancel))
+    job_id = service.delegate("answer", "hello", "k1", "s1")["job_id"]
+    assert "job_id" in service.cancel(job_id, "s1")
+    service.close_session("s1")
+    assert service.cancel(job_id, "s1") == {"refused": "session_stale"}
+
+
 # --- R-02.F6: hung tools, races, recovery ---
 
 def test_hung_tool_fails_the_step_and_frees_the_job(monkeypatch, services):
@@ -558,37 +579,41 @@ def test_delegate_returns_under_200ms_while_job_is_gated(services):
     assert wait_terminal(receipt["job_id"]).state == "succeeded"
 
 
-def test_event_loop_lag_under_100ms_during_job(services):
+def test_event_loop_lag_under_100ms_during_job(services, monkeypatch):
     model = Gate([PLAN])
     service = services(model)
     gaps = []
+    event_loop_thread = threading.get_ident()
+    get_job = ledger.get_job
+
+    def get_job_off_loop(job_id):
+        assert threading.get_ident() != event_loop_thread
+        return get_job(job_id)
+
+    async def tick():
+        last = time.perf_counter()
+        while True:
+            await asyncio.sleep(0.01)
+            now = time.perf_counter()
+            gaps.append(now - last)
+            last = now
 
     async def scenario():
         job_id = await asyncio.to_thread(lambda: service.delegate("answer", "hello", "k1")["job_id"])
-        asyncio.get_running_loop().call_later(0.3, model.gate.set)
-        done = asyncio.Event()
+        release = asyncio.get_running_loop().call_later(0.3, model.gate.set)
+        ticker = asyncio.create_task(tick())
+        try:
+            return await asyncio.to_thread(wait_terminal, job_id)
+        finally:
+            release.cancel()
+            ticker.cancel()
+            await asyncio.gather(ticker, return_exceptions=True)
 
-        async def ticker():  # only sleeps, so each gap is time the loop was held by something else
-            last = time.perf_counter()
-            while not done.is_set():
-                await asyncio.sleep(0.01)
-                now = time.perf_counter()
-                gaps.append(now - last)
-                last = now
-
-        tick = asyncio.create_task(ticker())
-        # Poll off the loop, as production does: ledger._db() holds a process-wide lock, so a read on
-        # the loop waits for the job thread's writes and the test measured its own stall (116 ms on CI).
-        while (await asyncio.to_thread(ledger.get_job, job_id)).state not in ledger.TERMINAL:
-            await asyncio.sleep(0.01)
-        done.set()
-        await tick
-        return job_id
-
-    job_id = run(scenario())
+    monkeypatch.setattr(ledger, "get_job", get_job_off_loop)
+    job = run(scenario())
     worst = max(gaps) * 1000
     print(f"\nmax_loop_gap_ms={worst:.1f} ticks={len(gaps)}")
-    assert ledger.get_job(job_id).state == "succeeded" and worst < 100
+    assert job.state == "succeeded" and worst < 100
 
 
 def test_no_admitted_tool_can_write_or_reach_network():
