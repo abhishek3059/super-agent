@@ -59,9 +59,10 @@ point at a button.
    it, at native scale, and shows a local preview.
 4. The operator chooses **Send** or **Cancel**. Cancel discards the crop.
 5. On **Send**, HQ downscales the crop to at most 1280 px on the long edge,
-   encodes JPEG, and sends it to one approved vision provider with the
-   operator's question.
-6. The model returns JSON marks. The server validates them against the
+   encodes JPEG, and passes it with the operator's question to the core over
+   the authenticated loopback. The core admits the request through policy
+   (data class personal) and calls one approved vision provider (section 7).
+6. The model returns JSON marks. The core validates them against the
    schema, then broadcasts them to the signed-in owner over the existing
    authenticated loopback.
 7. The overlay maps the marks from the captured region to screen points and
@@ -109,6 +110,12 @@ between displays.
 
 ## 7. Providers and data
 
+- The provider call lives in the core, not in HQ.
+  [DEC-25](../../descisions.md#dec-25) makes the core the brain, and today
+  `policy.admit` refuses personal data for a non-local model
+  ([DEC-24](../../descisions.md#dec-24) rule 7). A screen crop is personal
+  data, so this HUD cannot send a real crop until the core gains a reviewed
+  admission path for it (open question 6). Synthetic screens only until then.
 - One approved provider per request. NVIDIA NIM is an approved worker
   provider at $0; OpenAI is approved for maintainer testing under DEC-24.
   A paid NIM or OpenAI route needs a maintainer's approval under DEC-23
@@ -178,3 +185,7 @@ is a separate, short-lived window that takes focus only for the drag.
 5. What code control refuses a region that holds another person's data?
    DEC-24 rule 1 forbids it and prose is not a control. Options: a required
    confirmation per send, or a local-only mode with no provider call.
+6. Which policy admission lets a screen crop (personal data) reach a cloud
+   vision provider for maintainer testing under DEC-24, given that
+   `policy.admit` refuses personal data for non-local models today? This
+   must be decided and built in the core before R-H.13 sends a real crop.

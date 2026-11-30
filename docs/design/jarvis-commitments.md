@@ -30,16 +30,20 @@ an amber overlay pulse.
 
 Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 
-- First choice: wire HQ to the approved reminder store and its code-side time
-  parser once R-M.13 is ticked.
+- First choice: HQ calls the core's reminder tools (`add_reminder`, `forget`,
+  `list_reminders`) over the authenticated loopback, once R-M.13 is ticked.
+  [DEC-25](../../descisions.md#dec-25) rule 1 makes the core (`apps/api`) the
+  owner of this state, so the core keeps the store and the time parser, and
+  HQ never opens the core's SQLite file. No such HQ-to-core API exists yet;
+  it is built with the first HQ-to-core slice (R-02.5, R-M.25).
 - If HQ needs it sooner, add a small `commitments` table in `hq.db` with the
   same fields and rules, and record why the shared store could not be used.
   Mark it temporary and migrate when R-M.13 lands.
 - Parse relative times in code, not in a model. "In 3 hours", "tomorrow at
   09:00" and "weekdays at 9" are deterministic. "After dinner" is not, so ask
   one question instead of guessing.
-- Deliver due reminders through the existing proactive turn, as one short
-  chat message. Do not add a new overlay field in this item.
+- The core decides what is due; HQ delivers it through the existing proactive
+  turn, as one short chat message. Do not add a new overlay field in this item.
 
 ## 4. Scope for R-H.15
 
@@ -85,5 +89,8 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 
 1. Per-user or per-bot commitments? A reminder to "check the build" belongs
    to the person, not one bot.
-2. Does HQ share `memory.db` with the core app, or keep `hq.db`?
+2. Settled by [DEC-25](../../descisions.md#dec-25) (2026-11-30): the core owns
+   the reminder store and HQ reaches it over the authenticated loopback. The
+   open part is only whether the temporary `hq.db` table above is needed
+   before that API exists.
 3. Who delivers a reminder when no bot is selected?
