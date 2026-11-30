@@ -7,6 +7,7 @@
 | Authority | OD-G1 (`policy.py` is the gate) and OD-G6 (PH-02, no exception) in the [decisions record](../approvals/governance-decisions.md) |
 | Roadmap | R-02.7. Slice 1 is in PR 62. Slice 2b (GR-1) is not built: OD-G5 is open. R-02.7 stays unticked until slice 2b lands. |
 | Branch | `feat/ph02-ledger-policy`, stacked on PR 64 |
+| Update 2026-11-30 | Rebased on `develop` after PR 85 removed `local_adapter.py` and `distill.py`. The edits to those files and their tests were dropped, and `policy.may_distill` was removed with its test because nothing calls it. The cloud orchestrator (R-M.20) will call `policy.decide`. Rows below that name the removed files are historical. |
 
 ## What was built
 
