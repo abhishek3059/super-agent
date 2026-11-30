@@ -5,6 +5,7 @@
 | Date | 2026-11-30 |
 | Operator | `abhishek3059` |
 | Status | **Proposal.** Design only. Builds nothing, enables no tier, ticks no roadmap item, closes no gate, changes no DEC. Nothing here is measured. |
+| Decided | 2026-11-30 by `jeevesh2515`: OD-P1 to OD-P6 in the [R-M.23 record](../../approvals/r-m23-job-pipeline-decisions.md), with changes to OD-P2 (creating a job still needs a live session) and OD-P6 (Hermes' built-in tools disabled on every path). The draft in section 12 is now [DEC-25](../../../descisions.md#dec-25). Where this proposal differs, the record wins. |
 | Source | `abhishek3059` in chat with Claude Code, 2026-11-30 |
 | Related | [planner phase](planner-phase.md), [overview](overview.md), [memory](memory.md), [ask and resume](../ask-and-resume.md), [governance](../governance.md), [agent backend](../agent-backend.md), [DEC-18](../../../descisions.md#dec-18), [DEC-23](../../../descisions.md#dec-23), [DEC-24](../../../descisions.md#dec-24), [HQ README](../../../apps/hq/README.md) |
 
@@ -177,7 +178,9 @@ OD-G5 (intent gate, see [governance](../governance.md)) still blocks the intent 
 
 ## 12. Draft decision (not in force)
 
-### DEC-25 (draft)
+### DEC-25 (draft, superseded)
+
+> Decided 2026-11-30 as [DEC-25](../../../descisions.md#dec-25), with the changes in the [R-M.23 record](../../approvals/r-m23-job-pipeline-decisions.md). The text below is the draft as proposed.
 
 Our own job manager on the core ledger, with sandboxed scripts allowed only through a capability broker.
 
