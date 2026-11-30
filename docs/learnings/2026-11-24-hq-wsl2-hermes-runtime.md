@@ -8,8 +8,10 @@
 ## What happened
 
 The first WSL2 run of HQ could not start any bot. The repository checks and
-self-checks passed. The Hermes from the shell installer keeps its Python
-packages under each Hermes home, so it could not start in a bot home. The
+self-checks passed. The Hermes from the shell installer could not start in a
+bot home, most likely because it keeps its Python packages under each Hermes
+home (inferred from the run's errors, unverified against Hermes
+documentation). The
 macOS run had worked because it used a source checkout with its own
 environment.
 

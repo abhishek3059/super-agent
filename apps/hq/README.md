@@ -140,25 +140,31 @@ bubblewrap. Nothing runs on the Windows side except your browser.
    inside bubblewrap.
 4. Install Hermes v0.22.2 under `/opt` as a source checkout with its own
    environment, and set `HERMES_BIN` to it. Keep its config in `~/.hermes` or
-   in the seed `HERMES_HOME_PRIMARY` names. The shell installer's `hermes`
-   keeps its Python packages per Hermes home, so it cannot start in a bot's
-   home: the bot stops while starting with exit 1 or 127. Hermes refuses
-   non-editable builds, so the checkout must stay where it is installed. Its
-   lockfile needs Python 3.14 under `/usr` or `/opt`. The 2026-11-24 WSL2 run
+   in the seed `HERMES_HOME_PRIMARY` names. With the shell installer's
+   `hermes`, every bot stopped while starting with exit 1 or 127 on the
+   2026-11-24 WSL2 run. The likely cause is that it keeps its Python
+   packages per Hermes home (unverified: observed, not checked against Hermes
+   documentation or source). The checkout must stay where it is installed,
+   because that run's Hermes refused a non-editable build, and its lockfile
+   asked for Python 3.14 under `/usr` or `/opt` (both observed on that run,
+   unverified against Hermes documentation). The 2026-11-24 WSL2 run
    used a copy of the Python 3.14 the shell installer puts in `~/.hermes/tools`:
 
    ```bash
    sudo cp -a ~/.hermes/tools/python-3.14.* /opt/hermes-python
    sudo git clone --branch v0.22.2 --depth 1 https://github.com/NousResearch/hermes-agent.git /opt/hermes-hq-src
    cd /opt/hermes-hq-src
-   sudo UV_PROJECT_ENVIRONMENT=/opt/hermes-hq uv sync --frozen --no-dev \
+   sudo UV_PROJECT_ENVIRONMENT=/opt/hermes-hq "$(command -v uv)" sync --frozen --no-dev \
      --extra mcp --extra messaging --python /opt/hermes-python/bin/python3
    export HERMES_BIN=/opt/hermes-hq/bin/hermes
    ```
 
-   This needs `uv` on your `PATH` (the shell installer puts it in
-   `~/.local/bin`). `mcp` gives bots the HQ tools. `messaging` brings `aiohttp`, which the
-   gateway's API server needs; HQ configures no chat platform.
+   This needs `uv` on your own `PATH` (the shell installer puts it in
+   `~/.local/bin`). `"$(command -v uv)"` passes its full path, because
+   `sudo` resets `PATH` and would not find it there. `mcp` gives bots the HQ
+   tools. `messaging` brings `aiohttp`; on the 2026-11-24 run the gateway's
+   API server would not start without it (observed, unverified against Hermes
+   documentation); HQ configures no chat platform.
 5. Then the same commands: `cd apps/hq && npm ci && npm run build && npm run jarvis`.
    The launcher opens the signed-in page in your Windows browser (`wslview`
    if installed, else `cmd.exe /c start`). WSL2 normally forwards

@@ -17,7 +17,7 @@ under R-H.7. A green Linux CI run does not establish that evidence.
 - Keep Ubuntu's files on the Linux disk. Install Node.js 22, system Python
   and Hermes v0.22.2 under `/opt` with `HERMES_BIN` set to it, as in
   [launcher step 4](../../apps/hq/README.md#windows-wsl2). The shell
-  installer's `hermes` alone cannot start in a bot's home. Install
+  installer's `hermes` alone did not start in a bot's home on the 2026-11-24 run. Install
   Chrome or a native Chromium package inside Ubuntu and follow the
   [launcher prerequisites](../../apps/hq/README.md#windows-wsl2).
 - The Windows browser displays HQ. The Ubuntu browser runs separately inside
@@ -150,8 +150,9 @@ Problems found and fixed in this guide and the
   prerequisite.
 - With the shell installer's `hermes`, every bot stopped while starting:
   exit 127 (`python3: not found`), then exit 1
-  (`No module named 'ruamel'`) once the runtime was visible. That install
-  keeps its Python packages per Hermes home. It failed the same way outside
+  (`No module named 'ruamel'`) once the runtime was visible. The likely
+  cause is that this install keeps its Python packages per Hermes home
+  (inferred from these errors, unverified against Hermes documentation). It failed the same way outside
   the sandbox with any `HERMES_HOME` outside `~/.hermes`. A source checkout
   of v0.22.2 under `/opt` with its locked environment fixed it.
 - That environment first lacked `aiohttp`. The gateway logged
