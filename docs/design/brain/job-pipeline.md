@@ -96,7 +96,7 @@ The ledger runs a job through an executor adapter.
 | Hermes adapter | Optional, for users who have Hermes. Wraps the current HQ path behind the ledger: job id, deadline, receipt. |
 | Others, later | For example the PH-05 coding-agent adapter. |
 
-Users never need to know Hermes exists. Ideas worth borrowing from Hermes: the skills format, tool search, prompt structure. Hermes' licence is not recorded in this repository. Check it before copying code.
+Users never need to know Hermes exists. Ideas worth borrowing from Hermes: the skills format, tool search, prompt structure. Hermes' licence is MIT (copyright 2025 Nous Research), checked on 2026-11-30 against the [`LICENSE`](https://github.com/NousResearch/hermes-agent/blob/main/LICENSE) file on `main` and the `v0.22.2` tag that HQ installs, whose `pyproject.toml` also declares `license = "MIT"`. Code copied or adapted from Hermes must keep its copyright line and the MIT permission notice. Borrowing ideas without copying code needs no notice.
 
 ## 7. Capability broker and code-as-action
 
