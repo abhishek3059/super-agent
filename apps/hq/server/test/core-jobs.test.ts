@@ -5,9 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 process.env.HQ_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hq-core-test-'));
 process.env.PORT = '8787';
+process.env.MAX_BOTS = '16';
 const { env, coreSettings } = await import('../src/env.js');
 const { createSession } = await import('../src/lib/auth.js');
 const { db } = await import('../src/db.js');
@@ -17,17 +19,40 @@ const { initSubagents } = await import('../src/agent/subagents.js');
 initSubagents();
 initRooms();
 
+// Twin of apps/api/tests/schema_lite.py: the JSON Schema subset used by contracts/hq-core, no dependency.
+const contract = (name: string) => JSON.parse(fs.readFileSync(fileURLToPath(new URL(`../../../../contracts/hq-core/${name}.schema.json`, import.meta.url)), 'utf8'));
+function schemaErrors(v: any, schema: any, at = '$'): string[] {
+  const kinds: string[] = [].concat(schema.type);
+  const kind = v === null ? 'null' : typeof v;
+  if (!kinds.includes(kind)) return [`${at}: wrong type`];
+  const out: string[] = [];
+  if (typeof v === 'string') {
+    if (schema.maxLength !== undefined && v.length > schema.maxLength) out.push(`${at}: too long`);
+    if (schema.pattern && !new RegExp(schema.pattern).test(v)) out.push(`${at}: pattern`);
+    if (schema.enum && !schema.enum.includes(v)) out.push(`${at}: enum`);
+  }
+  if (kind === 'object') {
+    const props = schema.properties ?? {};
+    for (const k of schema.required ?? []) if (!(k in v)) out.push(`${at}.${k}: missing`);
+    if (schema.additionalProperties === false) for (const k of Object.keys(v)) if (!(k in props)) out.push(`${at}.${k}: unexpected`);
+    for (const [k, sub] of Object.entries(props)) if (k in v) out.push(...schemaErrors(v[k], sub, `${at}.${k}`));
+  }
+  return out;
+}
+const conforms = (name: string, v: any) => assert.deepEqual(schemaErrors(v, contract(name)), [], name);
+
 const TOKEN = 'T'.repeat(40);
 db.prepare('INSERT INTO users(id,email,name,created_at) VALUES (?,?,?,?)').run('usr_t', 't@localhost', 'T', Date.now());
 const authorization = `Bearer ${createSession('usr_t')}`;
 const post = (route: string, body: object) => api.request(route, { method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const get = (route: string) => api.request(route, { headers: { authorization } });
 
-interface Seen { url: string; method: string; auth: string | null; body: any }
+interface Seen { url: string; method: string; auth: string | null; body: any; reply?: any }
 
 /** A call with the core mocked: OpenAI secret, then the core routes. */
 async function setup(t: any, core: boolean, jobStatus = 202) {
   const seen: Seen[] = [];
+  const mode = { jobStatus };
   const saved = { key: env.openaiKey, url: env.coreUrl, token: env.coreToken };
   env.openaiKey = 'stub';
   env.coreUrl = core ? 'http://127.0.0.1:8000' : '';
@@ -35,17 +60,19 @@ async function setup(t: any, core: boolean, jobStatus = 202) {
   t.after(() => { env.openaiKey = saved.key; env.coreUrl = saved.url; env.coreToken = saved.token; });
   t.mock.method(globalThis, 'fetch', async (url: string, init: any = {}) => {
     if (String(url).startsWith('https://api.openai.com')) return Response.json({ value: 'stub-secret' });
-    seen.push({ url: String(url), method: init.method, auth: init.headers?.Authorization ?? null, body: init.body ? JSON.parse(init.body) : undefined });
-    if (String(url).includes('/jobs/')) return Response.json({ job_id: 'job1', state: 'succeeded', terminal: true, brief: 'It is 42.' });
-    if (String(url).endsWith('/jobs')) return Response.json(jobStatus === 202 ? { job_id: 'job1', state: 'queued' } : { refused: 'delegate_not_offered' }, { status: jobStatus });
-    return Response.json({ ok: true });
+    const entry: Seen = { url: String(url), method: init.method, auth: init.headers?.Authorization ?? null, body: init.body ? JSON.parse(init.body) : undefined };
+    seen.push(entry);
+    const reply = (json: any, status = 200) => { entry.reply = json; return Response.json(json, { status }); };
+    if (String(url).includes('/jobs/')) return reply({ job_id: 'job1', state: 'succeeded', terminal: true, brief: 'It is 42.' });
+    if (String(url).endsWith('/jobs')) return reply(mode.jobStatus === 202 ? { job_id: 'job1', state: 'queued' } : { refused: 'delegate_not_offered' }, mode.jobStatus);
+    return reply({ ok: true });
   });
   const botId = (await (await post('/bots', { name: `Core ${Math.random()}` })).json()).bot.id;
   const minted = await post('/voice/session', { botId });
   assert.equal(minted.status, 200);
   const session = await minted.json();
   const tool = (name: string, extra: object = {}, args: object = {}) => post('/voice/tool', { botId, callId: session.callId, name, args, ...extra });
-  return { seen, botId, session, tool, posted: () => seen.filter((s) => s.url.endsWith('/jobs')) };
+  return { mode, seen, botId, session, tool, posted: () => seen.filter((s) => s.url.endsWith('/jobs')) };
 }
 
 test('core mode off: Hermes send_task and its tool list are unchanged, core is never called', async (t) => {
@@ -62,7 +89,7 @@ test('core mode: tools swap, the session opens on the core, and the call closes 
   assert.deepEqual(session.tools.map((x: any) => x.name).slice(0, 2), ['offer_task', 'send_task']);
   assert.deepEqual(session.tools[1].parameters.required, []);
   assert.match(session.instructions, /offer_task/);
-  assert.deepEqual(seen[0], { url: 'http://127.0.0.1:8000/sessions', method: 'POST', auth: `Bearer ${TOKEN}`, body: { session: session.callId } });
+  assert.deepEqual({ ...seen[0], reply: undefined }, { url: 'http://127.0.0.1:8000/sessions', method: 'POST', auth: `Bearer ${TOKEN}`, body: { session: session.callId }, reply: undefined });
   await post('/voice/end', { botId, callId: session.callId });
   assert.equal(seen.at(-1)!.url, 'http://127.0.0.1:8000/sessions/close');
 });
@@ -129,4 +156,25 @@ test('the core URL must be http on loopback with a 32 byte token, or startup sto
   assert.equal(coreSettings('http://localhost:8000/', TOKEN).url, 'http://localhost:8000');
   for (const u of ['https://127.0.0.1:8000', 'http://evil.example:8000', 'http://127.0.0.1.evil.example', 'nope']) assert.throws(() => coreSettings(u, TOKEN), /loopback|127\.0\.0\.1/, u);
   assert.throws(() => coreSettings('http://127.0.0.1:8000', 'short'), /32 bytes/);
+});
+
+test('what coreFetch posts and what the core replies match the contract files', async (t) => {
+  const ok = await setup(t, true);
+  await ok.tool('offer_task', {}, { request: 'what is 6 times 7' });
+  await ok.tool('send_task', { fnCallId: 'call_c1', heard: 'yes' });
+  await get(`/voice/job?botId=${ok.botId}&callId=${ok.session.callId}&jobId=job1`);
+  ok.mode.jobStatus = 403;
+  await ok.tool('send_task', { fnCallId: 'call_c2', heard: 'hello' });
+  await post('/voice/end', { botId: ok.botId, callId: ok.session.callId });
+  const routes: Record<string, string> = { '/sessions': 'sessions-request', '/sessions/close': 'sessions-close-request', '/jobs': 'jobs-request' };
+  const { seen } = ok;
+  for (const s of seen) {
+    const path = s.url.replace('http://127.0.0.1:8000', '').split('?')[0];
+    if (s.method === 'POST') conforms(routes[path], s.body);
+    if (path === '/jobs') conforms(s.reply.refused ? 'refusal-reply' : 'jobs-accepted-reply', s.reply);
+    if (path.startsWith('/jobs/')) conforms('job-reply', s.reply);
+  }
+  assert.ok(seen.some((s) => s.url.endsWith('/sessions/close')) && seen.some((s) => s.url.includes('/jobs/')) && seen.filter((s) => s.url.endsWith('/jobs')).length === 2);
+  assert.ok(schemaErrors({ ...ok.posted()[0].body, extra: 1 }, contract('jobs-request')).length > 0);
+  assert.ok(schemaErrors({ ...ok.posted()[0].body, call_key: 'bad id!' }, contract('jobs-request')).length > 0);
 });

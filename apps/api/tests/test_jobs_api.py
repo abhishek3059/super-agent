@@ -1,6 +1,8 @@
+import logging
 import time
 
 import pytest
+import schema_lite
 from fastapi.testclient import TestClient
 
 from types import SimpleNamespace
@@ -119,3 +121,40 @@ def test_stale_session_and_unavailable(make):
     off = make(delegation.Service(None))
     r = post(off)
     assert r.status_code == 503 and r.json() == {"refused": "delegation_unavailable"}
+
+
+def test_requests_and_replies_match_the_contract_files(make):
+    c = client(make, ScriptedModel([PLAN]))
+    schema_lite.check("sessions-request", {"session": "s1"})
+    schema_lite.check("sessions-close-request", {"session": "s1"})
+    schema_lite.check("jobs-request", JOB)
+    r = post(c)
+    schema_lite.check("jobs-accepted-reply", r.json())
+    schema_lite.check("job-reply", poll(c, r.json()["job_id"]))
+    refusal = post(c, heard="I can't find my keys")
+    schema_lite.check("refusal-reply", refusal.json())
+
+
+def test_contract_rejects_bad_samples():
+    assert schema_lite.errors({**JOB, "extra": 1}, schema_lite.load("jobs-request"))
+    assert schema_lite.errors({**JOB, "call_key": "bad id!"}, schema_lite.load("jobs-request"))
+    assert schema_lite.errors({**JOB, "offer_pending": "yes"}, schema_lite.load("jobs-request"))
+    assert schema_lite.errors({"refused": "x", "why": "y"}, schema_lite.load("refusal-reply"))
+    assert schema_lite.errors({"job_id": "j", "state": "queued", "terminal": False, "brief": "x" * 301}, schema_lite.load("job-reply"))
+
+
+def test_request_log_has_ids_only(make, caplog):
+    caplog.set_level(logging.INFO, logger="super_agent_voice")
+    c = client(make, ScriptedModel([PLAN]))
+    secret = "SECRET-INSTRUCTION-TEXT"
+    post(c, instruction=secret)
+    post(c, call_key="c2", heard="SECRET-HEARD I can't find my keys")
+    c.get("/jobs/nope", params={"session": "s1"}, headers=AUTH)
+    c.post("/jobs", json=JOB, headers={"Authorization": "Bearer wrongtoken"})
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "jobs_api: POST /jobs session=s1 call_key=c1 status=202" in text
+    assert "status=403 refused=not_asked" in text
+    assert "GET /jobs/{id} session=s1 job_id=nope status=404 refused=unknown_job" in text
+    assert "status=401 refused=auth_failed" in text
+    for hidden in (secret, "SECRET-HEARD", "keys", TOKEN, "wrongtoken"):
+        assert hidden not in text

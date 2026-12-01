@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "required": [
+    "job_id",
+    "state",
+    "terminal",
+    "brief"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "maxLength": 64
+    },
+    "state": {
+      "type": "string",
+      "pattern": "^[a-z_]{1,32}$"
+    },
+    "terminal": {
+      "type": "boolean"
+    },
+    "brief": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300
+    }
+  }
+}
