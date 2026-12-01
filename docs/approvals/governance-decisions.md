@@ -48,8 +48,8 @@ The rule, enforced in `policy.decide` for `delegate_task` only:
    fact (OD-G2). A classifier replaces the pattern only after a labelled set
    of owner turns is measured.
 
-Known limits: the patterns are English only, and a paraphrase that misses the
-pattern costs one confirmation question.
+Known limits: the affirmative words are English only, and since the
+amendment below every job costs one confirmation exchange.
 
 Acceptance cases (from the governance design, section 7): venting creates no
 job; an explicit request creates one; an offer followed by the owner's "yes"
