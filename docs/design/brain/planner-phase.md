@@ -138,7 +138,7 @@ approved hosts. It is planned as R-02.F7 in
 ## 9. Relationship to other work
 
 - [PR #71](https://github.com/abhishek3059/super-agent/pull/71) proposes the
-  hosted transition (R-03.F1, R-03.F4). This proposal does not edit those items.
+  hosted transition (R-03.F1, removed on 2026-12-01 with the local adapter, and R-03.F4). This proposal does not edit those items.
 - R-04.2 keeps the clarifying-question build.
 - R-M.3, R-M.12, and R-M.17 are inputs. R-M.20 to R-M.22 are the new build items.
 - [DEC-24](../../../descisions.md#dec-24) allows the personal data this design

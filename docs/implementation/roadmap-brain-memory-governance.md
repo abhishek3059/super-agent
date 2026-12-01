@@ -22,7 +22,7 @@ PR before it starts. [PR 59](https://github.com/abhishek3059/super-agent/pull/59
 | R-02.F2 HQ jobs bypass (removed) | governance design section 6.1, OD-G4. Removed after PR #56 merged without touching `apps/api`: HQ keeps its own jobs, so there is no bypass. See the [OD-G4 record](../approvals/governance-decisions.md) |
 | R-02.F3 two ledger paths | inventory gap 6; PR #55 next to the SQLite ledger in [agent backend](../design/agent-backend.md) |
 | R-02.F4 F2 closure | [decisions](../approvals/r01-10-decisions.md) section 3 (three triggers); [F2 acceptance](../approvals/r01-6-f2-risk-acceptance.md). R-M.3 and R-M.4 need it |
-| R-03.F1 to R-03.F4 | boundary review B3, B5, B6, B7 (in PH-03 next to R-03.4, negative security tests) |
+| R-03.F1 to R-03.F4 (R-03.F1 removed 2026-12-01: its local adapter is gone) | boundary review B3, B5, B6, B7 (in PH-03 next to R-03.4, negative security tests) |
 | R-M.1 to R-M.12 | [brain overview](../design/brain/overview.md) section 12, numbers kept, IR-9 and IR-10 kept on R-M.12 |
 | R-M.13 explicit facts and reminders | merged in commit 774bca4 (`memory.py`); left unticked, evidence is for a later PR |
 | R-M.14, R-M.15 contradiction handling | [memory design](../design/brain/memory.md) section 6; the decision item is `[human]` |

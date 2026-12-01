@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Date | 2026-11-19 |
+| Date | 2026-12-01 |
 | Current phase | PH-02 |
 | Current phase PR | [PR #58](https://github.com/abhishek3059/super-agent/pull/58) closed PH-01 (R-01.F9, R-01.F10, R-01.10) on 2026-11-19. PH-02 starts. Details: [phase PR log](docs/implementation/phase-prs.md). |
 | Gate definitions | [phases.md](phases.md) (entry prerequisites and exit gates stay defined there) |
@@ -117,7 +117,6 @@ Maps to [RT-006](tasks/006-steering-and-stop-controls.md), [RT-007](tasks/007-re
 - [ ] R-03.2 Duplicate, stale, and lost-event handling; cancellation races and unknown outcomes; native replacement sessions; restart without blind replay; sleep and off limits disclosed (RT-A04). Evidence: none yet
 - [ ] R-03.3 Retention and deletion policy implemented and tested (RT-A06). Evidence: none yet
 - [ ] R-03.4 Negative security tests for the local boundary pass (RT-A05). Evidence: none yet
-- [ ] R-03.F1 Fail closed when the local adapter's remote-model check cannot run (Ollama unreachable): refuse the session or re-check before the first chat request (review finding B3). Evidence: none yet
 - [ ] R-03.F2 Owner-only protection on Windows for the token, memory, and ledger files (ACL or documented equivalent), and make the failing `test_memory.py` file-mode test pass or skip correctly on Windows (review finding B5). Evidence: none yet
 - [ ] R-03.F3 Enforce the 127.0.0.1 bind in code, not only in the launch commands (review finding B6). Evidence: none yet
 - [ ] R-03.F4 Bound the Gemini adapter queues in code and make the tool-call cap apply per user reply, not per provider turn (review finding B7). Evidence: none yet
@@ -171,11 +170,12 @@ These do not gate any phase, but they are on the path and must be ticked.
 
 - [x] R-R.1 PRs #14 (voice CI fix), #15 (status docs), and #16 (Gemini verification and learnings) merged. Evidence: [PR 14](https://github.com/abhishek3059/super-agent/pull/14), [PR 15](https://github.com/abhishek3059/super-agent/pull/15), [PR 16](https://github.com/abhishek3059/super-agent/pull/16)
 - [ ] R-R.2 Release PR from `develop` to `main` merged with a merge commit, so both maintainers appear on the Contributors graph. Evidence: none yet
-- [ ] R-R.3 [human] Private vulnerability reporting enabled on GitHub. Evidence: none yet
+- [x] R-R.3 [human] Private vulnerability reporting enabled on GitHub. Evidence: [2026-12-01 roadmap update](docs/approvals/2026-12-01-roadmap-update.md), [saved API output](docs/implementation/evidence/rr3-rr5-github-security-20261201.txt)
 - [x] R-R.4 [human] Branch protection on `main` and `develop` agreed and set: required **Repository checks** and no force pushes or deletions on both; on `develop`, the shared AI reviewer as the review gate instead of a required human review ([DEC-19](descisions.md#dec-19)); on `main`, a required human review. Evidence: [branch rules record, 2026-11-30](docs/approvals/2026-11-30-decisions.md#branch-rules)
-- [ ] R-R.5 [human] Dependabot alerts, CodeQL, and secret scanning enabled. Evidence: none yet
+- [x] R-R.5 [human] Dependabot alerts, CodeQL, and secret scanning enabled. Evidence: [2026-12-01 roadmap update](docs/approvals/2026-12-01-roadmap-update.md), [saved API output](docs/implementation/evidence/rr3-rr5-github-security-20261201.txt)
 - [x] R-R.6 README links to the learnings folder (the roadmap link is already there). Evidence: [PR 21](https://github.com/abhishek3059/super-agent/pull/21)
 - [x] R-R.7 Remove the deprecated local voice stack (local adapter, Ollama planner, LFM3, the `requirements-local.lock`, `requirements-lfm3.lock` and `requirements-kokoro.lock` locks, distiller) and the opt-in Gemini planner check, per the 2026-11-20 cloud direction. Evidence: [removal record](docs/implementation/remove-local-voice-stack.md)
+- [ ] R-R.8 Retire `apps/web` (Angular voice console) and its CI workflow after HQ voice reaches the core ledger (R-02.5) and the voice provider is decided; fix the links into it ([2026-12-01 decisions](docs/approvals/2026-12-01-decisions.md)). Evidence: none yet
 
 ## Parallel track M: memory and brain
 

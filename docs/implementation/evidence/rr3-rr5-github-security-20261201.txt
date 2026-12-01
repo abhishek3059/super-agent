@@ -1,0 +1,9 @@
+$ gh api repos/abhishek3059/super-agent -q {private,visibility,security_and_analysis}
+{"private":false,"security_and_analysis":{"dependabot_security_updates":{"status":"disabled"},"secret_scanning":{"status":"enabled"},"secret_scanning_non_provider_patterns":{"status":"disabled"},"secret_scanning_push_protection":{"status":"enabled"},"secret_scanning_validity_checks":{"status":"disabled"}},"visibility":"public"}
+
+$ gh api repos/abhishek3059/super-agent/private-vulnerability-reporting
+{"enabled":true}
+$ gh api repos/abhishek3059/super-agent/code-scanning/default-setup
+{"state":"configured","languages":["actions","javascript","javascript-typescript","python","typescript"],"query_suite":"default","threat_model":"remote","updated_at":"2026-11-14T16:31:18Z","schedule":"weekly","runner_type":"standard","runner_label":""}
+$ gh api -i repos/abhishek3059/super-agent/vulnerability-alerts  (204 = Dependabot alerts enabled)
+HTTP/2.0 204 No Content
