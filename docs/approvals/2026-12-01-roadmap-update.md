@@ -26,8 +26,10 @@ changed nothing, because all of them were already on:
 
 Who switched them on is not recorded in the API output. `abhishek3059`
 asked for these items to be started. Claude Code found the settings already
-on and ticked R-R.3 and R-R.5 from the saved API output; he did not state
-separately that they were done.
+on. Claude Code then asked him in chat whether he confirms both items are
+done and can be ticked; he chose the answer "Yes, confirm both done
+(Recommended)" on 2026-12-01. The ticks rest on that confirmation and the
+saved API output.
 
 ## R-R.8: retire `apps/web`
 
