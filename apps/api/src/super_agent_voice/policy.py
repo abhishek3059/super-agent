@@ -307,11 +307,14 @@ ASKED = {
 }
 
 # GR-1 for delegate_task. English only; a miss costs one confirmation question. A negation anywhere denies.
-_NEGATED = re.compile(r"\b(?:no|not|never|don'?t|do not|stop|cancel|wait)\b")
+_NEGATED = re.compile(
+    r"\b(?:no|not|never|stop|cancel|wait|do not|cannot|(?:don|can|won|isn|shouldn|doesn|didn)'?t)\b")
+# Request phrasing, or an imperative verb that opens the turn. A verb mid-sentence ("I can't find my keys") is not a request.
 DELEGATE_ASKED = re.compile(
-    r"\b(?:can you|could you|would you|please|go ahead and|find|look up|check|search|summari[sz]e|write|draft"
-    r"|book|remind|schedule|research|start a task|do it)\b")
-DELEGATE_YES = re.compile(r"^\W*(?:yes|yeah|yep|sure|go ahead|do it|please do|ok|okay)\b")
+    r"\b(?:(?:can|could|would|will) you|please|go ahead and|i need you to|start a task)\b"
+    r"|^\W*(?:(?:hey|jarvis|ok|okay)\W+)*(?:find|look up|check|search|summari[sz]e|write|draft|book|remind|schedule|research|do it)\b")
+# The whole turn must be a short yes, so "ok so I'm exhausted" is not one.
+DELEGATE_YES = re.compile(r"^\W*(?:(?:ok|okay|yes|yeah|yep)\W+)?(?:yes(?:\s+please)?|yeah|yep|sure|go ahead|do it|please do|ok|okay)\W*$")
 
 
 @dataclass(frozen=True)

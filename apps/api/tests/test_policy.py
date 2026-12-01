@@ -471,6 +471,16 @@ def _offer(heard, pending=True, read=False):
     (_offer("I'm so done with this week"), "deny", "not_asked"),
     (_offer("Can you look up flights to Rome"), "allow", None),
     (_offer("Please summarize that file", False), "allow", None),
+    (_offer("I can't find my keys", False), "deny", "not_asked"),
+    (_offer("I find this week exhausting", False), "deny", "not_asked"),
+    (_offer("Can you find my keys", False), "allow", None),
+    (_offer("Find a flight to Delhi", False), "allow", None),
+    (_offer("hey jarvis, check my calendar", False), "allow", None),
+    (_offer("I cannot find a way, can you help", False), "deny", "not_asked"),  # contraction negation
+    (_offer("please, it wont work", False), "deny", "not_asked"),
+    (_offer("ok so I'm exhausted"), "deny", "not_asked"),  # prefix is not a yes
+    (_offer("yes please"), "allow", None),
+    (_offer("ok, go ahead."), "allow", None),
     (_offer("yes"), "allow", None),
     (_offer("Yeah, go ahead"), "allow", None),
     (_offer("okay"), "allow", None),
