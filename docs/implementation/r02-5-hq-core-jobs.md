@@ -66,7 +66,7 @@ user says "yes"
 
 | Run | Result |
 | --- | --- |
-| `apps/api`, full pytest suite, pinned `requirements.lock` venv | 1064 passed, 111 skipped |
+| `apps/api`, full pytest suite, pinned `requirements.lock` venv | 1064 passed, 111 skipped. [Saved output](evidence/r02-5-core-tests-20261201.txt) |
 | `apps/hq/server`, `core-jobs.test.ts` | 13 passed, 0 failed |
 | `apps/hq/server`, all tests | 51 passed, 11 failed. The same 11 tests, by name, fail on the base commit `c0935ed` (38 passed, 11 failed): file links, pids and sign-in on Windows. Not caused by this change; not fixed here. [Saved output](evidence/r02-5-hq-tests-20261201.txt). |
 | `apps/hq` typecheck, server and web | clean |

@@ -1,0 +1,4 @@
+R-02.5 core test run, 2026-12-01, Windows 11, branch feat/r02-5-hq-core-jobs at a914a68
+venv from apps/api/requirements.lock (google-genai 2.33.0), command: python -m pytest -p no:cacheprovider (in apps/api)
+
+=========== 1064 passed, 111 skipped, 1 warning in 61.16s (0:01:01) ===========
