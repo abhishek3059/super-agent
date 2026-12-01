@@ -43,21 +43,23 @@ user says "yes"
 
 | File | Change |
 | --- | --- |
-| `apps/api/src/super_agent_voice/jobs_api.py` | New. The four loopback routes. |
+| `apps/api/src/super_agent_voice/jobs_api.py` | New. The four loopback routes, and one INFO log line per request with ids only: route, session, call key or job id, status, refusal code (R-M.29). Never instruction, heard text, brief or token; a test checks this. |
 | `apps/api/src/super_agent_voice/app.py` | Mounts them. One `delegation.Service` with `HostedPlanner` when `SUPER_AGENT_PLANNER_BASE_URL` is set, otherwise disabled (503). |
 | `apps/api/tests/test_jobs_api.py` | New. Acceptance test (offer, yes, job succeeds, brief) and every refusal. |
 | `apps/hq/server/src/env.ts` | `coreSettings`: loopback http only, token of at least 32 bytes, or startup stops. |
 | `apps/hq/server/src/voice.ts` | `offer_task`, core-mode `send_task`, `GET /voice/job`, core session open and close, prompt text. |
 | `apps/hq/web/src/voice/api.ts`, `call.ts` | Sends `heard` and the function call id, polls the job, queues the brief. |
-| `apps/hq/server/test/core-jobs.test.ts` | New. Nine tests with a mocked core. |
+| `apps/hq/server/test/core-jobs.test.ts` | New. Ten tests with a mocked core, including the contract check. |
+| `contracts/hq-core/*.schema.json` | New. One JSON Schema per message (R-M.27). Both test suites validate real bodies and replies against the same files with small in-test validators, no new dependency. |
+| `apps/api/tests/schema_lite.py` | New. The Python validator for those schemas. |
 
 ## Offline results (2026-12-01, Windows)
 
 | Run | Result |
 | --- | --- |
-| `apps/api`, full pytest suite | 1060 passed, 111 skipped |
-| `apps/hq/server`, `core-jobs.test.ts` | 9 passed, 0 failed |
-| `apps/hq/server`, all tests | 47 passed, 11 failed. The same 11 fail on the base commit `c0935ed` without this change (38 passed, 11 failed), on file modes, pids and sign-in on Windows. Not caused by this change; not fixed here. |
+| `apps/api`, full pytest suite, pinned `requirements.lock` venv | 1064 passed, 111 skipped |
+| `apps/hq/server`, `core-jobs.test.ts` | 10 passed, 0 failed |
+| `apps/hq/server`, all tests (before the contract test was added) | 47 passed, 11 failed. The same 11 fail on the base commit `c0935ed` without this change (38 passed, 11 failed), on file modes, pids and sign-in on Windows. Not caused by this change; not fixed here. |
 | `apps/hq` typecheck, server and web | clean |
 | `npm run check` | 0 errors |
 
