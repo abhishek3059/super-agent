@@ -157,7 +157,7 @@ quieter or stricter. It must never be the reason something is allowed.
 The concern: do not start a task when the user is being emotional.
 
 What code can tell: the words in the user's own transcript, their length,
-and whether a fixed request pattern appears. What code cannot tell: emotion.
+and whether a fixed phrase (such as a bare "yes") appears. What code cannot tell: emotion.
 Words like "angry" or "tired" do not mean the user is upset, and a calm
 sentence can come from someone in distress. Prosody from audio is not
 measured here and would still be a guess. So no rule may claim to detect
@@ -216,7 +216,7 @@ switch tests, unchanged. **Built** on branch `feat/ph02-ledger-policy` in
 `local_adapter.py`, removed on 2026-11-30, so `decide` has no caller until
 R-M.20.
 
-**Slice 2b (behaviour change): GR-1.** Add the delegation request pattern.
+**Slice 2b (behaviour change): GR-1.** Originally: add the delegation request pattern; amended on 2026-12-01 to an offer plus a bare spoken yes.
 Needs its own tests and a note in the [brain overview](brain/overview.md)
 butler table. Pairs with R-A.3. **Built** on branch `feat/r02-7-gr1-gate`
 ([record](../implementation/r02-7-slice-2b.md)): `policy.decide` allows

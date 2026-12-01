@@ -24,6 +24,6 @@ Run in a fresh venv from `apps/api/requirements.lock`, Windows, Python 3.14.
 ## Limits
 
 - English only. Confirmation costs one exchange per job, even for an explicit request. Quick single tools are not jobs and are not gated by this rule.
-- A listed negation word denies, even in an otherwise clear yes ("yes, no rush"). This fails closed.
+- A listed negation word (whole words only, so "know" is not "no") denies, even in an otherwise clear yes ("yes, no rush"). This fails closed.
 - No caller exists in core. Whoever sets `offer_pending` must make it single-use and clear it on any other turn or a new session.
 - Live voice test: not run.
