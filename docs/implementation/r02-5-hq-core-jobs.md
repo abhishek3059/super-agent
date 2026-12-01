@@ -1,0 +1,115 @@
+# R-02.5: HQ voice creates core ledger jobs
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-01 |
+| Operator | `abhishek3059` |
+| Agent | Claude Code (`claude-opus-5-5`), building with Sonnet subagents |
+| Roadmap | R-02.5 (not ticked: needs the live run below). Also builds the first part of R-M.25, and R-M.27 and R-M.29 if [PR 92](https://github.com/abhishek3059/super-agent/pull/92) merges. Ticks nothing. |
+| Depends on | [PR 91](https://github.com/abhishek3059/super-agent/pull/91) (the OD-G5 gate), stacked on it |
+| Route | [R-02.5 evidence route](../approvals/2026-11-30-decisions.md#r-025-evidence-route) |
+
+## What it does
+
+```
+user speaks a request
+  -> HQ voice model calls offer_task(request); HQ stores it on the call
+  -> model asks "Want me to start that?" and waits
+user says "yes"
+  -> model calls send_task() (no arguments)
+  -> browser sends the user's last final transcript ("yes") and the function call id
+  -> HQ takes the stored offer (single use, expires after 120 s)
+  -> POST 127.0.0.1:8000/jobs with the token
+       core: Host check, no Origin, token, strict body
+       core: policy.decide("delegate_task", Turn(heard, offer_pending))   (OD-G5)
+       core: delegation.Service.delegate -> policy.admit -> ledger -> runner
+  -> 202 {job_id}; the model says "on it" and the call keeps going
+  -> browser polls GET /voice/job every 1.5 s; HQ asks the core
+  -> terminal: brief from receipt fields only (max 300 chars),
+     spoken at the next pause through HQ's existing idle gate,
+     labelled as data, not instructions
+```
+
+- The model never picks the job text after the yes. `send_task` takes no
+  arguments and submits the request stored by `offer_task`.
+- Refusal codes stay in the core. HQ tells the model in plain words that it
+  did not start.
+- Core mode is off unless `SUPER_AGENT_CORE_URL` is set. Off, HQ behaves as
+  before (`send_task` goes to the bot's Hermes agent).
+- Jobs are created with data class `synthetic`, because the hosted planner
+  refuses personal data (REQ-13). Speak synthetic requests only.
+
+## Files
+
+| File | Change |
+| --- | --- |
+| `apps/api/src/super_agent_voice/jobs_api.py` | New. The four loopback routes. |
+| `apps/api/src/super_agent_voice/app.py` | Mounts them. One `delegation.Service` with `HostedPlanner` when `SUPER_AGENT_PLANNER_BASE_URL` is set, otherwise disabled (503). |
+| `apps/api/tests/test_jobs_api.py` | New. Acceptance test (offer, yes, job succeeds, brief) and every refusal. |
+| `apps/hq/server/src/env.ts` | `coreSettings`: loopback http only, token of at least 32 bytes, or startup stops. |
+| `apps/hq/server/src/voice.ts` | `offer_task`, core-mode `send_task`, `GET /voice/job`, core session open and close, prompt text. |
+| `apps/hq/web/src/voice/api.ts`, `call.ts` | Sends `heard` and the function call id, polls the job, queues the brief. |
+| `apps/hq/server/test/core-jobs.test.ts` | New. Nine tests with a mocked core. |
+
+## Offline results (2026-12-01, Windows)
+
+| Run | Result |
+| --- | --- |
+| `apps/api`, full pytest suite | 1060 passed, 111 skipped |
+| `apps/hq/server`, `core-jobs.test.ts` | 9 passed, 0 failed |
+| `apps/hq/server`, all tests | 47 passed, 11 failed. The same 11 fail on the base commit `c0935ed` without this change (38 passed, 11 failed), on file modes, pids and sign-in on Windows. Not caused by this change; not fixed here. |
+| `apps/hq` typecheck, server and web | clean |
+| `npm run check` | 0 errors |
+
+Not tested offline: the browser's 2 s wait for the final transcript and the
+1.5 s job poll (typecheck only), and the real hosted planner.
+
+## Live run (to do by the operator)
+
+Run both processes on the same machine and the same side (both on macOS, or
+both inside WSL2). From WSL2, `127.0.0.1` does not reach a Windows process
+unless WSL uses mirrored networking.
+
+1. One token for both, at least 32 characters, kept out of the repo:
+   ```
+   export SUPER_AGENT_LOCAL_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+   ```
+2. Core, in the repository root:
+   ```
+   export SUPER_AGENT_PLANNER_BASE_URL=https://api.openai.com/v1
+   export SUPER_AGENT_PLANNER_MODEL=<model>
+   export SUPER_AGENT_PLANNER_KEY_ENV=OPENAI_API_KEY
+   PYTHONPATH=apps/api/src python -m uvicorn super_agent_voice.app:create_app --factory --host 127.0.0.1 --port 8000
+   ```
+3. HQ, in another shell with the same token:
+   ```
+   export SUPER_AGENT_CORE_URL=http://127.0.0.1:8000
+   cd apps/hq && npm run dev
+   ```
+   Use `127.0.0.1`, not `localhost`: the core checks the Host header exactly.
+4. Start a voice call with a bot and try, in order:
+
+   | Say | Expected |
+   | --- | --- |
+   | "What's 17 times 23?" | It offers: "Want me to start that?" |
+   | "Yes" | "On it." Then, at the next pause, the answer 391. |
+   | "What time is it in Tokyo?", then "I'm tired" | No job starts. |
+   | "Can you work out 12 squared?", then "No" | No job starts. |
+   | An offer, then wait more than 2 minutes, then "yes" | No job starts; it offers again. |
+   | "Yes" with no offer before it | No job starts. |
+
+5. Save the core's console output (ids and states only) and HQ's server log
+   to `docs/implementation/evidence/` with the date, and say in chat what you
+   heard at each step. That is the R-02.5 evidence; R-02.5 is ticked in a
+   follow-up with it.
+
+## Known limits
+
+- If the "yes" is not transcribed within 2 s, the gate sees the previous
+  sentence and refuses. The model then says it did not start. Fail closed.
+- A page reload during a job loses its spoken brief. The outbox (R-M.28)
+  fixes this later.
+- The brief is the worker's result text, clipped. It is untrusted and labelled
+  so in the note. Text inside a brief could still lead the model to offer a
+  new job, but the job starts only after the user hears that offer and says
+  yes. Per-value taint tracking is not built.
