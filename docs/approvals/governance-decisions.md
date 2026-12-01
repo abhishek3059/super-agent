@@ -31,7 +31,7 @@ what the owner actually said.
 
 The rule, enforced in `policy.decide` for `delegate_task` only:
 
-1. **Explicit request:** the owner's own words in this turn contain a fixed
+1. **Explicit request (superseded by the [amendment](#amendment-2026-12-01-same-day) below):** the owner's own words in this turn contain a fixed
    request pattern (as `policy.ASKED` does for memory). Then the gate allows.
 2. **Spoken confirmation:** otherwise the gate denies with `not_asked`, and
    the model may offer once ("want me to start that?"). On the owner's very
@@ -55,3 +55,33 @@ Acceptance cases (from the governance design, section 7): venting creates no
 job; an explicit request creates one; an offer followed by the owner's "yes"
 creates one; a model-only claim that the owner agreed is denied; a stale or
 reused confirmation is denied.
+
+### Amendment (2026-12-01, same day)
+
+After review probes showed the request pattern let venting start jobs ("could
+you believe this day", "book club was awful"), `abhishek3059` was asked to
+choose between "Confirm every job (Recommended)" and "Strict pattern +
+confirm". His reply, quoted exactly (spelling and line breaks kept):
+
+> Confirmation is okay i also now see that followup question is required in certain Senarios like tilling to tell the current temperature outside it will be redundant to ask you want me to check the
+> weather ? so it needsto be bypassed and directly use weather tool. Idon't know how the bad will be confirmation.
+> before every toolcall it is I think
+> we don't need to
+> mention every tool call just ask for the a confirmation at
+> surface and more for the job ( only from a task let's say it asked
+> should I ran this task if there is a confirmation to
+> run all tools can
+> be called so I think Comesutila
+> Can be on task land with listed to be
+> used. tool if possible
+
+Reading, as recorded by Claude Code (`claude-opus-5-5`):
+
+1. Every job needs one spoken confirmation after an offer. The pattern path is
+   removed: `delegate_task` is allowed only when trusted code says an offer is
+   pending and the owner's whole next turn is a bare affirmative.
+2. Quick single tools, such as a weather read, are not jobs and need no
+   confirmation. They stay gated by `policy.decide` (tool enabled, tier rules).
+   A weather read is a T1 connector that is not built yet.
+3. Inside a confirmed job, the tools admitted for that job run without further
+   confirmation (`policy.admit`, `offered_tools`; unchanged).

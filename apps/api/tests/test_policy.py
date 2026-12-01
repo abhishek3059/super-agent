@@ -436,8 +436,9 @@ def _turn(heard="please remember my cat", read=False, on=ON):
 
 
 @pytest.mark.parametrize("tool, turn, verdict, why", [
-    ("delegate_task", _turn(), "allow", None),
-    ("delegate_task", _turn(read=True), "deny", "untrusted_read_in_turn"),
+    ("delegate_task", policy.Turn("yes", False, ON, True), "allow", None),
+    ("delegate_task", _turn(), "deny", "not_asked"),  # no offer pending
+    ("delegate_task", policy.Turn("yes", True, ON, True), "deny", "untrusted_read_in_turn"),
     ("remember_fact", _turn(), "allow", None),
     ("remember_fact", _turn(read=True), "deny", "untrusted_read_in_turn"),
     ("remember_fact", _turn("what time is it"), "deny", "not_asked"),
@@ -467,21 +468,29 @@ def _offer(heard, pending=True, read=False):
 
 
 @pytest.mark.parametrize("turn, verdict, why", [
-    (_offer("I'm so done with this week", False), "deny", "not_asked"),  # venting
-    (_offer("I'm so done with this week"), "deny", "not_asked"),
-    (_offer("Can you look up flights to Rome"), "allow", None),
-    (_offer("Please summarize that file", False), "allow", None),
-    (_offer("I can't find my keys", False), "deny", "not_asked"),
-    (_offer("I find this week exhausting", False), "deny", "not_asked"),
-    (_offer("Can you find my keys", False), "allow", None),
-    (_offer("Find a flight to Delhi", False), "allow", None),
-    (_offer("hey jarvis, check my calendar", False), "allow", None),
-    (_offer("I cannot find a way, can you help", False), "deny", "not_asked"),  # contraction negation
-    (_offer("please, it wont work", False), "deny", "not_asked"),
+    (_offer("I'm so done with this week", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("Can you look up flights to Rome", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("Please summarize that file", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("I can't find my keys", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("I find this week exhausting", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("Can you find my keys", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("Find a flight to Delhi", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("hey jarvis, check my calendar", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("I cannot find a way, can you help", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("please, it wont work", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("could you believe this day", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("please tell me this week ends soon", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("book club was awful", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("yes please", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("ok go ahead", False), "deny", "not_asked"),  # no offer: every probe denies
+    (_offer("I'm so done with this week"), "deny", "not_asked"),  # offer pending, venting
+    (_offer("ok go ahead and cry"), "deny", "not_asked"),
+    (_offer("could you believe this day"), "deny", "not_asked"),
     (_offer("ok so I'm exhausted"), "deny", "not_asked"),  # prefix is not a yes
     (_offer("yes please"), "allow", None),
     (_offer("ok, go ahead."), "allow", None),
     (_offer("yes"), "allow", None),
+    (_offer("ok go ahead"), "allow", None),
     (_offer("Yeah, go ahead"), "allow", None),
     (_offer("okay"), "allow", None),
     (_offer("no, not now"), "deny", "not_asked"),
@@ -491,7 +500,7 @@ def _offer(heard, pending=True, read=False):
     (_offer("yesterday was long"), "deny", "not_asked"),
     (_offer(None), "deny", "not_asked"),  # no transcript fails closed
     (_offer(None, False), "deny", "not_asked"),
-    (_offer("Can you look up flights", read=True), "deny", "untrusted_read_in_turn"),
+    (_offer("yes", read=True), "deny", "untrusted_read_in_turn"),
 ])
 def test_decide_delegate_gr1(turn, verdict, why):
     assert policy.decide("delegate_task", turn) == policy.Decision(verdict, why)

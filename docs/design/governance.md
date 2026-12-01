@@ -165,9 +165,9 @@ emotion.
 
 The proposed rule targets the harm instead: an unwanted task.
 
-> **GR-1.** `delegate_task` is allowed only when the user's own words in this
-> turn contain an explicit request to do something (a fixed pattern, like
-> `policy.ASKED` for memory). Otherwise the gate
+> **GR-1.** `delegate_task` is allowed only when the user's own next words
+> after a pending offer are a bare spoken yes (amended 2026-12-01; the first
+> draft used an explicit-request pattern, now dropped). Otherwise the gate
 > returns `deny` with `not_asked`. The model's claim that the user asked does
 > not count.
 
@@ -220,8 +220,10 @@ R-M.20.
 Needs its own tests and a note in the [brain overview](brain/overview.md)
 butler table. Pairs with R-A.3. **Built** on branch `feat/r02-7-gr1-gate`
 ([record](../implementation/r02-7-slice-2b.md)): `policy.decide` allows
-`delegate_task` on an explicit request pattern or on a spoken affirmative after
-a pending offer (`Turn.offer_pending`), and denies `not_asked` otherwise. No
+`delegate_task` only on a bare spoken affirmative after a pending offer
+(`Turn.offer_pending`), and denies `not_asked` otherwise. The request pattern was
+dropped in the [amendment](../approvals/governance-decisions.md#amendment-2026-12-01-same-day):
+every job needs one confirmation. No
 caller exists in core yet and the live voice test is not run.
 
 **Slice 3: job-side moves.** Move the planner locality check
@@ -285,7 +287,8 @@ No `governance-gate-exception.md` record is needed. Slice 1 is built
 - **OD-G5.** **Approved on 2026-12-01**
   ([record](../approvals/governance-decisions.md#od-g5-approval-2026-12-01)):
   an explicit request pattern, or a single-use spoken confirmation after one
-  offer. It blocked slice 2b only.
+  offer. Amended the same day to confirmation only (the pattern path is
+  removed). It blocked slice 2b only.
   - History: a fixed word list misses some real requests (the user must
     rephrase) and is English only. The owner asked for a design that
     understands the user's intent and emotional meaning and picks the type of
@@ -324,5 +327,5 @@ emotion. This design uses no local model and sends no new data to a provider.
 
 Before implementing slice 2b, record whether the explicit local task control
 is acceptable for voice-originated work. The acceptance cases are venting with
-no job created, an explicit request with a matching user submission, and a
+no job created, an explicit request with no offer denied, an offer then "yes" allowed, and a
 model-only claim that is denied.
