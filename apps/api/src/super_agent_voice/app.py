@@ -22,6 +22,7 @@ from .adapter import (
     AdapterError, AudioChunk, FakeVoiceAdapter, Interrupted, Thinking, Transcript, TurnComplete,
     VoiceAdapter,
 )
+from . import delegation, jobs_api
 from .config import VoiceConfig
 
 # States only, never content (REQ-12). uvicorn configures only its own loggers, so
@@ -209,6 +210,7 @@ class _OutboundQueue:
 def create_app(
     config: VoiceConfig | None = None,
     adapter_factory: AdapterFactory | None = None,
+    job_service=None,
 ) -> FastAPI:
     settings = config or VoiceConfig.from_environment()
     adapter_factory = adapter_factory or _adapter_from_environment(
@@ -236,6 +238,15 @@ def create_app(
         if request.headers.get("host") != settings.allowed_host:
             raise HTTPException(status_code=403)
         return {"status": "ok", "provider": getattr(adapter_factory, "name", "unknown")}
+
+    if job_service is None:
+        if os.environ.get("SUPER_AGENT_PLANNER_BASE_URL"):
+            from .hosted_planner import HostedPlanner
+            job_service = delegation.Service(HostedPlanner(), data_class="synthetic")
+        else:
+            job_service = delegation.Service(None)
+    jobs_api.mount(app, settings, auth, job_service)
+    app.router.on_shutdown.append(job_service.close)
 
     @app.websocket("/ws/voice")
     async def voice_socket(websocket: WebSocket) -> None:

@@ -3,6 +3,8 @@ import { hqFetch } from '../lib/auth';
 
 export interface VoiceSession {
   callId: string;
+  /** True when send_task creates a core ledger job (offer, then yes, then job notes). */
+  coreJobs: boolean;
   clientSecret: string;
   expiresAt: number;
   model: string;
@@ -35,7 +37,14 @@ export const voiceApi = {
     return res.json();
   },
   session: (botId: string) => post<VoiceSession>('/session', { botId }),
-  tool: (botId: string, callId: string, name: string, args: unknown) => post<{ output: string; taskSeq?: number }>('/tool', { botId, callId, name, args }),
+  tool: (botId: string, callId: string, name: string, args: unknown, extra?: { heard: string; fnCallId: string }) =>
+    post<{ output: string; taskSeq?: number; jobId?: string }>('/tool', { botId, callId, name, args, ...extra }),
+  job: async (botId: string, callId: string, jobId: string): Promise<{ state: string; terminal: boolean; brief: string | null }> => {
+    const q = new URLSearchParams({ botId, callId, jobId });
+    const res = await hqFetch(`/api/voice/job?${q}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  },
   end: (botId: string, callId: string, transcript: { role: 'user' | 'assistant'; text: string }[], error?: string) => post<{ ok: true }>('/end', { botId, callId, transcript, error }),
   /** Best-effort end on tab close. */
   endOnPageHide: (botId: string, callId: string, transcript: { role: 'user' | 'assistant'; text: string }[]) => {
