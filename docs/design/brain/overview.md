@@ -69,6 +69,8 @@ service** and the **context assembler**.
 | Workers | Optional, per operation | Bounded inputs named in the action | Receipts | Proposes tasks; writes memory; talks to the user |
 | Result verifier and notification coordinator | No | Receipts, task spec | Outcome, a bounded speakable summary, notification records | Marks success from model confidence |
 
+GR-1 note: the butler's `delegate_task` call is allowed only after the owner's own explicit request or a spoken "yes" to a pending offer, checked by `policy.decide` ([record](../../implementation/r02-7-slice-2b.md)).
+
 Two rules follow from the table:
 
 1. **Models propose, code decides.** Every model output is a typed proposal

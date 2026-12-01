@@ -462,6 +462,40 @@ def test_decide_table(tool, turn, verdict, why):
     assert policy.decide(tool, turn) == policy.Decision(verdict, why)
 
 
+def _offer(heard, pending=True, read=False):
+    return policy.Turn(heard, read, ON, pending)
+
+
+@pytest.mark.parametrize("turn, verdict, why", [
+    (_offer("I'm so done with this week", False), "deny", "not_asked"),  # venting
+    (_offer("I'm so done with this week"), "deny", "not_asked"),
+    (_offer("Can you look up flights to Rome"), "allow", None),
+    (_offer("Please summarize that file", False), "allow", None),
+    (_offer("yes"), "allow", None),
+    (_offer("Yeah, go ahead"), "allow", None),
+    (_offer("okay"), "allow", None),
+    (_offer("no, not now"), "deny", "not_asked"),
+    (_offer("yes but not now"), "deny", "not_asked"),
+    (_offer("don't do it"), "deny", "not_asked"),
+    (_offer("yes", False), "deny", "not_asked"),  # no offer pending
+    (_offer("yesterday was long"), "deny", "not_asked"),
+    (_offer(None), "deny", "not_asked"),  # no transcript fails closed
+    (_offer(None, False), "deny", "not_asked"),
+    (_offer("Can you look up flights", read=True), "deny", "untrusted_read_in_turn"),
+])
+def test_decide_delegate_gr1(turn, verdict, why):
+    assert policy.decide("delegate_task", turn) == policy.Decision(verdict, why)
+
+
+def test_decide_offer_pending_must_be_a_bool():
+    assert policy.decide("delegate_task", policy.Turn("yes", False, ON, 1)) == policy.Decision("deny", "input_invalid")
+
+
+def test_offer_pending_does_not_touch_memory_tools():
+    assert policy.decide("remember_fact", policy.Turn(None, False, ON, True)) == policy.Decision("allow", None)
+    assert policy.decide("remember_fact", policy.Turn("hello", False, ON, True)) == policy.Decision("deny", "not_asked")
+
+
 @pytest.mark.parametrize("tool, turn", [
     (None, _turn()), (3, _turn()), (b"forget", _turn()), (["forget"], _turn()),
     ("forget", None), ("forget", "turn"), ("forget", {"heard": "x"}),

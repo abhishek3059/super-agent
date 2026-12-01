@@ -218,7 +218,11 @@ R-M.20.
 
 **Slice 2b (behaviour change): GR-1.** Add the delegation request pattern.
 Needs its own tests and a note in the [brain overview](brain/overview.md)
-butler table. Pairs with R-A.3.
+butler table. Pairs with R-A.3. **Built** on branch `feat/r02-7-gr1-gate`
+([record](../implementation/r02-7-slice-2b.md)): `policy.decide` allows
+`delegate_task` on an explicit request pattern or on a spoken affirmative after
+a pending offer (`Turn.offer_pending`), and denies `not_asked` otherwise. No
+caller exists in core yet and the live voice test is not run.
 
 **Slice 3: job-side moves.** Move the planner locality check
 (`planner.py` 150-161) and `Runner._tools` (`runner.py` 176-185) into pure
