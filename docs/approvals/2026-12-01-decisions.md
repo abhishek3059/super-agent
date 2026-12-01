@@ -13,8 +13,10 @@ here is measured.
 
 His words, quoted exactly: "Ok we will remove the voice adapter now".
 
-That answered Claude Code's recommendation to keep `apps/hq/web` as the only
-UI and retire the Angular voice console in `apps/web`. It follows the
+The quote does not name `apps/web`. This record reads it as his answer to
+the recommendation he had just been given: keep `apps/hq/web` as the only UI
+and retire the Angular voice console in `apps/web`. It sets direction only.
+Deleting `apps/web` needs its own roadmap item and PR (R-R.8). It follows the
 [job pipeline design](../design/brain/job-pipeline.md) decided in
 [R-M.23](r-m23-job-pipeline-decisions.md): HQ is the face, the core
 (`apps/api`) is the brain.
@@ -57,7 +59,7 @@ straight to the model, a question that needs search gets the search tool.
 | --- | --- | --- |
 | `policy.decide` ([policy.py](../../apps/api/src/super_agent_voice/policy.py)) | Code gate per tool call: allow or deny. Checks the tool is switched on, the user's own words asked for it, and no untrusted text was read earlier in the turn. | Built |
 | Planner ([planner.py](../../apps/api/src/super_agent_voice/planner.py)) | Runs inside an admitted job. Turns a task into typed steps. Routing is over by then. | Built |
-| Intent gate | Decides whether a turn is a task, chat, or emotional turn. Step 1 of the [planner phase](../design/brain/planner-phase.md), GR-1 and OD-G5 in the [governance design](../design/governance.md). | Designed, not built; OD-G5 open |
+| Intent gate | Decides whether a turn is a task, chat, or emotional turn. Step 1 of the [planner phase](../design/brain/planner-phase.md), GR-1 and OD-G5 in the [governance design](../design/governance.md). | Designed, not built; OD-G5 approved later the same day ([record](governance-decisions.md#od-g5-approval-2026-12-01)) |
 | Model router (R-M.3) | Picks which model handles a turn. | Not built |
 
 **Proposal.**
@@ -90,8 +92,9 @@ user turn
                         (the planner runs inside the job)
 ```
 
-**Status.** Proposal only, recorded at his request. It is input to the OD-G5
-decision. Not checked: whether the hosted voice model chosen under section 1
+**Status.** Proposal, recorded at his request. Its point 3 became the OD-G5
+design he approved later the same day
+([record](governance-decisions.md#od-g5-approval-2026-12-01)). Not checked: whether the hosted voice model chosen under section 1
 calls tools reliably enough for point 2.
 
 ## 3. Where the brain lives: two memory stores (open question)
