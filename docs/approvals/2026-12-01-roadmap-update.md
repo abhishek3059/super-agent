@@ -45,3 +45,15 @@ R-03.F1 asked the local adapter to fail closed when Ollama is unreachable
 R-R.7), so there is no code left for the fix to apply to. R-03.F4 (Gemini
 adapter queues) stays, because `gemini_adapter.py` is still in the core and
 the voice provider is not decided.
+
+## Engineering practices: R-M.27 to R-M.29, R-02.7 and R-M.3 text
+
+Later the same day `abhishek3059` asked which traditional software
+engineering practices fit the project. Claude Code proposed a typed model
+request, contract tests, a brief outbox, fuzz tests on the gate and
+correlation ids, and offered to write a proposal and add roadmap items. His
+reply, quoted exactly: "Yes do that". Result: the
+[engineering practices proposal](../design/brain/engineering-practices.md),
+new items R-M.27 (contract tests), R-M.28 (brief outbox) and R-M.29
+(correlation ids), a fuzz-test condition on R-02.7, and the typed
+`ModelRequest` added to R-M.3's description.
