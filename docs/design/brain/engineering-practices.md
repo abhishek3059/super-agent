@@ -21,8 +21,8 @@ closes in today's code, and the roadmap item that builds it.
 [planner.py](../../../apps/api/src/super_agent_voice/planner.py) and an
 inline request body in
 [hosted_planner.py](../../../apps/api/src/super_agent_voice/hosted_planner.py).
-Policy can check only the prompt's length (`policy.check_model_call`). It
-cannot see what data is inside, where each part came from, or what reply
+Policy can check only the prompt's length and the call count
+(`policy.check_model_call`). It cannot see what data is inside, where each part came from, or what reply
 shape is expected.
 
 **Practice.** One immutable `ModelRequest` value, built only by the context
@@ -60,8 +60,8 @@ validates its real payloads against the same files.
 ### 1.3 Outbox for spoken briefs
 
 **Gap.** A result brief must be spoken exactly once, at a pause. A crash, a
-reconnect, or a barge-in can lose it or repeat it (the council's third
-ranked risk, [brain plan](brain-plan-2026-12-01.md) section 7).
+reconnect, or a barge-in can lose it or repeat it (a risk the council
+named; see [brain plan](brain-plan-2026-12-01.md) section 5, step 5).
 
 **Practice.** The result handler writes each brief to an outbox table in the
 same transaction as the receipt. HQ fetches pending briefs, speaks one, and

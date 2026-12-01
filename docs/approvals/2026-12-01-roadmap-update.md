@@ -57,3 +57,8 @@ reply, quoted exactly: "Yes do that". Result: the
 new items R-M.27 (contract tests), R-M.28 (brief outbox) and R-M.29
 (correlation ids), a fuzz-test condition on R-02.7, and the typed
 `ModelRequest` added to R-M.3's description.
+
+The offer he answered named the contract-test and outbox items. R-M.29
+(correlation ids) and the fuzz-test condition on R-02.7, which tightens when
+R-02.7 can be ticked, were in the same answer but not named in the offer.
+He can drop either in review of this PR.
