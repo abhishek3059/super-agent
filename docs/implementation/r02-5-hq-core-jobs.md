@@ -13,12 +13,14 @@
 
 ```
 user speaks a request
-  -> HQ voice model calls offer_task(request); HQ stores it on the call
+  -> HQ voice model calls offer_task(request); HQ stores it on the call,
+     with the id of the user's latest caption at that moment
   -> model asks "Want me to start that?" and waits
 user says "yes"
   -> model calls send_task() (no arguments)
-  -> browser sends the user's last final transcript ("yes") and the function call id
-  -> HQ takes the stored offer (single use, expires after 120 s)
+  -> browser sends the user's last final caption ("yes"), its id, and the function call id
+  -> HQ takes the stored offer (single use, expires after 120 s); offer_pending is
+     true only if that caption id is new since the offer and never used before
   -> POST 127.0.0.1:8000/jobs with the token
        core: Host check, no Origin, token, strict body
        core: policy.decide("delegate_task", Turn(heard, offer_pending))   (OD-G5)
@@ -32,6 +34,13 @@ user says "yes"
 
 - The model never picks the job text after the yes. `send_task` takes no
   arguments and submits the request stored by `offer_task`.
+- A yes counts once and only after the offer. Caption ids come from the
+  realtime transcription events in the browser, so the model cannot make a
+  new one. A yes already used for one job, a caption from before the offer
+  (including `offer_task` and `send_task` in one response), or no final
+  caption gives `offer_pending: false`, and the core gate denies. Tests cover
+  each case. The shared reviewer found the reuse hole in the first version
+  (REVISE 7.2); this is its fix.
 - Refusal codes stay in the core. HQ tells the model in plain words that it
   did not start.
 - Core mode is off unless `SUPER_AGENT_CORE_URL` is set. Off, HQ behaves as
@@ -58,8 +67,8 @@ user says "yes"
 | Run | Result |
 | --- | --- |
 | `apps/api`, full pytest suite, pinned `requirements.lock` venv | 1064 passed, 111 skipped |
-| `apps/hq/server`, `core-jobs.test.ts` | 10 passed, 0 failed |
-| `apps/hq/server`, all tests (before the contract test was added) | 47 passed, 11 failed. The same 11 fail on the base commit `c0935ed` without this change (38 passed, 11 failed), on file modes, pids and sign-in on Windows. Not caused by this change; not fixed here. |
+| `apps/hq/server`, `core-jobs.test.ts` | 13 passed, 0 failed |
+| `apps/hq/server`, all tests | 51 passed, 11 failed. The same 11 tests, by name, fail on the base commit `c0935ed` (38 passed, 11 failed): file links, pids and sign-in on Windows. Not caused by this change; not fixed here. [Saved output](evidence/r02-5-hq-tests-20261201.txt). |
 | `apps/hq` typecheck, server and web | clean |
 | `npm run check` | 0 errors |
 
@@ -107,11 +116,15 @@ unless WSL uses mirrored networking.
 
 ## Known limits
 
-- If the "yes" is not transcribed within 2 s, the gate sees the previous
-  sentence and refuses. The model then says it did not start. Fail closed.
+- If the "yes" is not a final caption within 2 s, the browser sends no
+  caption and the gate refuses. If the caption is final but is the request
+  itself, it is not a bare yes and the gate refuses. The model then says it
+  did not start. Fail closed.
 - A page reload during a job loses its spoken brief. The outbox (R-M.28)
   fixes this later.
 - The brief is the worker's result text, clipped. It is untrusted and labelled
   so in the note. Text inside a brief could still lead the model to offer a
-  new job, but the job starts only after the user hears that offer and says
-  yes. Per-value taint tracking is not built.
+  new job. Code then requires a new final user caption, said after that
+  offer, that is a bare yes. It cannot check that the user heard the offer
+  or what it said: a user who says "yes" to something else at that moment
+  starts the offered job. Per-value taint tracking is not built.

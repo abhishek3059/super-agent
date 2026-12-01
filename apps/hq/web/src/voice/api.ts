@@ -37,7 +37,7 @@ export const voiceApi = {
     return res.json();
   },
   session: (botId: string) => post<VoiceSession>('/session', { botId }),
-  tool: (botId: string, callId: string, name: string, args: unknown, extra?: { heard: string; fnCallId: string }) =>
+  tool: (botId: string, callId: string, name: string, args: unknown, extra?: { heard?: string; heardId?: string; fnCallId?: string }) =>
     post<{ output: string; taskSeq?: number; jobId?: string }>('/tool', { botId, callId, name, args, ...extra }),
   job: async (botId: string, callId: string, jobId: string): Promise<{ state: string; terminal: boolean; brief: string | null }> => {
     const q = new URLSearchParams({ botId, callId, jobId });

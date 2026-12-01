@@ -220,7 +220,7 @@ ${recent || '(no messages yet)'}`;
 
 // ---------- calls ----------
 
-interface ActiveCall { id: string; botId: string; userId: string; startedAt: number; startSeq: number; tasks: string[]; offer?: { request: string; at: number } }
+interface ActiveCall { id: string; botId: string; userId: string; startedAt: number; startSeq: number; tasks: string[]; offer?: { request: string; at: number; heardId: string }; usedHeard?: Set<string> }
 const calls = new Map<string, ActiveCall>();
 const MAX_CALL_MS = 2 * 3600_000;
 const OFFER_MS = 120_000;
@@ -330,7 +330,7 @@ voiceApi.post('/session', async (c) => {
 
 voiceApi.post('/tool', async (c) => {
   const user = c.get('user');
-  const payload = await c.req.json<{ botId: string; callId?: string; name: string; args?: any; heard?: unknown; fnCallId?: unknown }>().catch(() => null);
+  const payload = await c.req.json<{ botId: string; callId?: string; name: string; args?: any; heard?: unknown; heardId?: unknown; fnCallId?: unknown }>().catch(() => null);
   if (!payload || typeof payload.botId !== 'string' || typeof payload.callId !== 'string' || typeof payload.name !== 'string') {
     return c.json({ error: 'invalid voice tool request' }, 400);
   }
@@ -342,13 +342,15 @@ voiceApi.post('/tool', async (c) => {
     return c.json({ error: 'active voice call required' }, 409);
   }
   const a = args && typeof args === 'object' ? args : {};
+  const heardId = typeof payload.heardId === 'string' && CORE_ID.test(payload.heardId) ? payload.heardId : '';
 
   switch (name) {
     case 'offer_task': {
       if (!coreOn()) return c.json({ output: 'Unknown tool offer_task.' });
       const request = String(a.request ?? '').trim();
       if (!request) return c.json({ output: 'Error: request is empty. Ask the user what they want done.' });
-      call.offer = { request: clip(request, 2000), at: now() };
+      // The user caption current at the offer: the yes must be a later one (the model cannot make a new caption).
+      call.offer = { request: clip(request, 2000), at: now(), heardId };
       return c.json({ output: 'Noted. Now ask the user in one short sentence whether to start it (for example "Want me to start that?") and wait. Call send_task only if they clearly say yes. Do not call send_task in this response.' });
     }
     case 'send_task': {
@@ -357,12 +359,16 @@ voiceApi.post('/tool', async (c) => {
         call.offer = undefined; // single use, cleared even when refused
         const fnCallId = typeof payload.fnCallId === 'string' ? payload.fnCallId : '';
         if (!CORE_ID.test(fnCallId)) return c.json({ output: refusalText(undefined) });
+        // A yes counts once, and only if it is a final user caption said after the offer.
+        const used = (call.usedHeard ??= new Set());
+        const freshYes = !!offer && !!heardId && heardId !== offer.heardId && !used.has(heardId);
+        if (heardId) used.add(heardId);
         const r = await coreFetch('POST', '/jobs', {
           instruction: offer?.request ?? '',
           call_key: fnCallId,
           session: callId,
           heard: typeof payload.heard === 'string' ? payload.heard.slice(0, 2000) : '',
-          offer_pending: !!offer && now() - offer.at < OFFER_MS,
+          offer_pending: freshYes && now() - offer!.at < OFFER_MS,
         });
         const jobId = r?.status === 202 && typeof r.json?.job_id === 'string' && CORE_ID.test(r.json.job_id) ? r.json.job_id : null;
         if (!jobId) return c.json({ output: refusalText(r?.status) });

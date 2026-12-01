@@ -315,7 +315,8 @@ class VoiceCall {
       const placeholder = { seq: -1, request: String(args.request ?? '') };
       const dropOptimistic = () => setV({ working: useVoice.getState().working.filter((x) => x !== placeholder) });
       if (name === 'send_task') setV({ working: [...useVoice.getState().working, placeholder] });
-      promise = voiceApi.tool(this.botId, this.sess!.callId, name, args)
+      const extra = this.sess!.coreJobs && name === 'offer_task' ? { heardId: this.lastUserCaption()?.id ?? '' } : undefined;
+      promise = voiceApi.tool(this.botId, this.sess!.callId, name, args, extra)
         .then((r) => {
           if (name === 'send_task') {
             dropOptimistic();
@@ -334,8 +335,8 @@ class VoiceCall {
   /** Core mode: send what the user last said (the code gate checks it) and then watch the job. */
   private async coreSendTask(fnCallId: string, args: Json): Promise<string> {
     try {
-      const heard = await this.finalUserText();
-      const r = await voiceApi.tool(this.botId, this.sess!.callId, 'send_task', args, { heard, fnCallId });
+      const { heard, heardId } = await this.finalUserText();
+      const r = await voiceApi.tool(this.botId, this.sess!.callId, 'send_task', args, { heard, heardId, fnCallId });
       if (r.jobId) this.watchJob(r.jobId, Date.now());
       return r.output;
     } catch (e) {
@@ -343,11 +344,15 @@ class VoiceCall {
     }
   }
 
-  /** The latest user caption, once it is final (at most 2 s of waiting for the transcript to complete). */
-  private async finalUserText(): Promise<string> {
-    const last = () => useVoice.getState().captions.filter((c) => c.role === 'user').at(-1);
-    for (let i = 0; i < 20 && last() && !last()!.final && !this.ended; i++) await new Promise((r) => setTimeout(r, 100));
-    return last()?.text.trim() ?? '';
+  private lastUserCaption() {
+    return useVoice.getState().captions.filter((c) => c.role === 'user').at(-1);
+  }
+
+  /** The latest user caption and its id, once final (waits at most 2 s). Not final in time: empty, so the server refuses. */
+  private async finalUserText(): Promise<{ heard: string; heardId: string }> {
+    for (let i = 0; i < 20 && this.lastUserCaption() && !this.lastUserCaption()!.final && !this.ended; i++) await new Promise((r) => setTimeout(r, 100));
+    const last = this.lastUserCaption();
+    return last?.final ? { heard: last.text.trim(), heardId: last.id } : { heard: '', heardId: '' };
   }
 
   private watchJob(jobId: string, since: number) {

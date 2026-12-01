@@ -104,8 +104,8 @@ test('send_task without an offer still asks the core, with offer_pending false',
 
 test('offer then send_task posts the request, what was heard, and the function call id', async (t) => {
   const { tool, posted, session } = await setup(t, true);
-  assert.match((await (await tool('offer_task', {}, { request: 'what is 6 times 7' })).json()).output, /wait/i);
-  const r = await (await tool('send_task', { fnCallId: 'call_2', heard: 'yes please' })).json();
+  assert.match((await (await tool('offer_task', { heardId: 'cap_1' }, { request: 'what is 6 times 7' })).json()).output, /wait/i);
+  const r = await (await tool('send_task', { fnCallId: 'call_2', heard: 'yes please', heardId: 'cap_2' })).json();
   assert.equal(r.jobId, 'job1');
   assert.match(r.output, /work_landed/);
   assert.deepEqual(posted()[0].body, { instruction: 'what is 6 times 7', call_key: 'call_2', session: session.callId, heard: 'yes please', offer_pending: true });
@@ -113,18 +113,41 @@ test('offer then send_task posts the request, what was heard, and the function c
 
 test('an offer is single use, even when the core refuses', async (t) => {
   const { tool, posted } = await setup(t, true, 403);
-  await tool('offer_task', {}, { request: 'one' });
-  await tool('send_task', { fnCallId: 'call_3', heard: 'yes' });
-  await tool('send_task', { fnCallId: 'call_4', heard: 'yes' });
+  await tool('offer_task', { heardId: 'cap_1' }, { request: 'one' });
+  await tool('send_task', { fnCallId: 'call_3', heard: 'yes', heardId: 'cap_2' });
+  await tool('send_task', { fnCallId: 'call_4', heard: 'yes', heardId: 'cap_3' });
   assert.deepEqual(posted().map((p) => p.body.offer_pending), [true, false]);
+});
+
+test('a yes counts once: a new offer cannot reuse the caption that started the last job', async (t) => {
+  const { tool, posted } = await setup(t, true);
+  await tool('offer_task', { heardId: 'cap_1' }, { request: 'first' });
+  await tool('send_task', { fnCallId: 'call_r1', heard: 'yes', heardId: 'cap_2' });
+  await tool('offer_task', { heardId: 'cap_2' }, { request: 'injected' });
+  await tool('send_task', { fnCallId: 'call_r2', heard: 'yes', heardId: 'cap_2' });
+  assert.deepEqual(posted().map((p) => [p.body.instruction, p.body.offer_pending]), [['first', true], ['injected', false]]);
+});
+
+test('offer and send_task in one response share the caption, so no job starts', async (t) => {
+  const { tool, posted } = await setup(t, true);
+  await tool('offer_task', { heardId: 'cap_9' }, { request: 'same response' });
+  await tool('send_task', { fnCallId: 'call_s1', heard: 'yes', heardId: 'cap_9' });
+  assert.equal(posted()[0].body.offer_pending, false);
+});
+
+test('a yes with no final caption id is never pending', async (t) => {
+  const { tool, posted } = await setup(t, true);
+  await tool('offer_task', { heardId: 'cap_1' }, { request: 'x' });
+  await tool('send_task', { fnCallId: 'call_n1', heard: 'yes' });
+  assert.equal(posted()[0].body.offer_pending, false);
 });
 
 test('an offer older than 120 s is sent as not pending', async (t) => {
   const { tool, posted } = await setup(t, true);
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  await tool('offer_task', {}, { request: 'old' });
+  await tool('offer_task', { heardId: 'cap_1' }, { request: 'old' });
   t.mock.timers.tick(121_000);
-  await tool('send_task', { fnCallId: 'call_5', heard: 'yes' });
+  await tool('send_task', { fnCallId: 'call_5', heard: 'yes', heardId: 'cap_2' });
   assert.equal(posted()[0].body.offer_pending, false);
   assert.equal(posted()[0].body.instruction, 'old');
 });
@@ -160,8 +183,8 @@ test('the core URL must be http on loopback with a 32 byte token, or startup sto
 
 test('what coreFetch posts and what the core replies match the contract files', async (t) => {
   const ok = await setup(t, true);
-  await ok.tool('offer_task', {}, { request: 'what is 6 times 7' });
-  await ok.tool('send_task', { fnCallId: 'call_c1', heard: 'yes' });
+  await ok.tool('offer_task', { heardId: 'cap_1' }, { request: 'what is 6 times 7' });
+  await ok.tool('send_task', { fnCallId: 'call_c1', heard: 'yes', heardId: 'cap_2' });
   await get(`/voice/job?botId=${ok.botId}&callId=${ok.session.callId}&jobId=job1`);
   ok.mode.jobStatus = 403;
   await ok.tool('send_task', { fnCallId: 'call_c2', heard: 'hello' });
