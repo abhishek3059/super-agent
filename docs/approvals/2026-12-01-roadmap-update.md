@@ -1,9 +1,11 @@
 # Roadmap update of 2026-12-01: GitHub security settings, apps/web retirement, R-03.F1
 
 Maintainer `abhishek3059` asked for this in chat with Claude Code
-(`claude-opus-5-5`) on 2026-12-01, quoted exactly: "Please start these also
-for the od-g5 please approve it even if we cant test it immediately we
-will.eventually test it @6pm so its fine go ahead". "These" were the items
+(`claude-opus-5-5`) on 2026-12-01, quoted exactly (spacing kept):
+
+> "Please start these also for the od-g5  please approve it even if we cant test it immediately we will.eventually test it @6pm so its fine go ahead"
+
+"These" were the items
 Claude Code had listed just before: the GitHub security settings (R-R.3,
 R-R.5), a roadmap PR for retiring `apps/web`, and removing R-03.F1. Under
 [DEC-21](../../descisions.md#dec-21) one maintainer's approval is enough.
@@ -23,7 +25,9 @@ changed nothing, because all of them were already on:
 | Dependabot security updates | disabled (not part of R-R.5) |
 
 Who switched them on is not recorded in the API output. `abhishek3059`
-decided in chat that these items are done.
+asked for these items to be started. Claude Code found the settings already
+on and ticked R-R.3 and R-R.5 from the saved API output; he did not state
+separately that they were done.
 
 ## R-R.8: retire `apps/web`
 
