@@ -37,6 +37,7 @@ PR before it starts. [PR 59](https://github.com/abhishek3059/super-agent/pull/59
 | R-M.24 owner-scoped job control | job pipeline proposal section 3 (conflict with R-02.F5), OD-P2 |
 | R-M.25 HQ voice tasks through the ledger | job pipeline proposal sections 4 and 10 (first slice) |
 | R-M.26 executor adapter seam | job pipeline proposal section 6, OD-P3 |
+| R-M.27 to R-M.29 contract tests, brief outbox, correlation ids | [engineering practices proposal](../design/brain/engineering-practices.md) sections 1.2, 1.3, 1.5 (added 2026-12-01) |
 | R-A.10, R-A.11 capability broker | job pipeline proposal sections 7 to 9, OD-P4 |
 
 ## Left out on purpose
