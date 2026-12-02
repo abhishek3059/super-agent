@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "required": [
+    "instruction",
+    "call_key",
+    "session",
+    "heard",
+    "offer_pending"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "instruction": {
+      "type": "string"
+    },
+    "call_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "maxLength": 64
+    },
+    "session": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "maxLength": 64
+    },
+    "heard": {
+      "type": "string"
+    },
+    "offer_pending": {
+      "type": "boolean"
+    }
+  }
+}

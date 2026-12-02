@@ -40,6 +40,20 @@ function localUrl(name: string, raw: string): string {
   return '';
 }
 
+/**
+ * Core job API (R-02.5). Both unset: HQ works as before. URL set: it must be http on 127.0.0.1/localhost and the
+ * token at least 32 bytes, or startup stops (fail closed). Neither value is ever logged.
+ */
+export function coreSettings(url: string | undefined, token: string | undefined): { url: string; token: string } {
+  if (!url) return { url: '', token: '' };
+  let ok = false;
+  try { ok = new URL(url).protocol === 'http:' && isLoopbackUrl(url); } catch { /* not a URL */ }
+  if (!ok) throw new Error('SUPER_AGENT_CORE_URL must be an http URL on 127.0.0.1 or localhost.');
+  if (Buffer.byteLength(token ?? '') < 32) throw new Error('SUPER_AGENT_CORE_URL needs SUPER_AGENT_LOCAL_TOKEN set to at least 32 bytes.');
+  return { url: new URL(url).origin, token: token! };
+}
+const core = coreSettings(process.env.SUPER_AGENT_CORE_URL, process.env.SUPER_AGENT_LOCAL_TOKEN);
+
 const hermesHome = process.env.HERMES_HOME_PRIMARY ?? path.join(os.homedir(), '.hermes');
 
 /** A seed HQ alone uses: set, and not the operator's own ~/.hermes under another spelling. */
@@ -78,6 +92,10 @@ export const env = {
   memoryDbUrl: localUrl('HQ_MEMORY_DB_URL', process.env.HQ_MEMORY_DB_URL ?? ''),
   embedUrl: localUrl('HQ_EMBED_URL', process.env.HQ_EMBED_URL ?? 'http://127.0.0.1:11434'),
   embedModel: process.env.HQ_EMBED_MODEL ?? 'nomic-embed-text',
+
+  // ---- core job ledger: in core mode voice send_task creates a core job instead of a Hermes task ----
+  coreUrl: core.url,
+  coreToken: core.token,
 
   // ---- Hermes engine ----
   /** The `hermes` CLI used to start a gateway for each bot. */

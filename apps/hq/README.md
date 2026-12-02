@@ -278,6 +278,8 @@ All optional, read from the environment or from `~/.super-agent/hq/.env`.
 | `HQ_MEMORY_DB_URL` | none | PostgreSQL + pgvector URL, for example `postgres://hq:<password>@127.0.0.1:5433/hq_memory`. Unset turns semantic memory off. Must point at `127.0.0.1`, `localhost` or `::1`, or it stays off with a warning |
 | `HQ_EMBED_URL` | `http://127.0.0.1:11434` | Ollama for embeddings. Same local-only rule |
 | `HQ_EMBED_MODEL` | `nomic-embed-text` | Must return 768 numbers per text |
+| `SUPER_AGENT_CORE_URL` | none | Core job API, for example `http://127.0.0.1:8000`. Set, voice work goes to the core ledger after a spoken yes instead of to Hermes ([R-02.5 record](../../docs/implementation/r02-5-hq-core-jobs.md)). Must be http on `127.0.0.1` or `localhost`, or HQ stops at startup |
+| `SUPER_AGENT_LOCAL_TOKEN` | none | Shared token for the core job API, at least 32 bytes. Needed when `SUPER_AGENT_CORE_URL` is set |
 
 ## Memory
 

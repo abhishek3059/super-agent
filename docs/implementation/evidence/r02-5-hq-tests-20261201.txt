@@ -1,0 +1,24 @@
+R-02.5 HQ server test runs, 2026-12-01, Windows 11, node --test via tsx (apps/hq/server, test/*.test.ts)
+
+== base c0935ed (before R-02.5) ==
+ℹ tests 70
+ℹ pass 38
+ℹ fail 11
+
+== branch feat/r02-5-hq-core-jobs (after the reviewer fix) ==
+ℹ tests 83
+ℹ pass 51
+ℹ fail 11
+
+== failing test names, identical in both runs ==
+✖ HQ leaves the socket unbound until its old browser and gateway have exited
+✖ a failing ps leaves the pid record and the bot available for a later deletion retry
+✖ a process id is only ever taken from the server's own folder and must match its command
+✖ a process recorded by an earlier version (bare pid) is still found and stopped
+✖ a relaunched gateway is found by its own port and home, and nothing else on the port is touched
+✖ a seed .env that is a link is never rewritten
+✖ linked skills are readable where they really live, secrets still are not
+✖ owner sign-in consumes a distinct, single-use client proof
+✖ saving the Claude key keeps every other line of the seed .env
+✖ secret and HQ folders are never readable, even when listed
+✖ the server never writes or reads through a link a bot planted in its own folder

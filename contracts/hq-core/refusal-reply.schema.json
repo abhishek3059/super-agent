@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": [
+    "refused"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "refused": {
+      "type": "string",
+      "pattern": "^[a-z_]{1,64}$",
+      "maxLength": 64
+    }
+  }
+}
