@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | **Proposal, accepted in part.** OD-G1 to OD-G4 are approved ([decisions record](../approvals/governance-decisions.md)); OD-G5 is open with a direction from the owner and blocks only slice 2b. Design only, no code. |
+| Status | **Proposal, accepted in part.** OD-G1 to OD-G5 are approved ([decisions record](../approvals/governance-decisions.md)); OD-G5 on 2026-12-01. Design only, no code. |
 | Date | 2026-11-18 |
 | Requested by | Maintainer `abhishek3059`, in chat, 2026-11-18 |
 | Roadmap | On the roadmap as R-02.7 in PH-02, the current phase since PR #58 merged on 2026-11-19 (section 6.2). |
@@ -278,11 +278,18 @@ No `governance-gate-exception.md` record is needed. Slice 1 is built
   PR #56 must pass `admit`. PR #56 merged without an HQ admission path
   (section 6.1), so the decision applies only if HQ is later connected to
   the owner ledger. Its roadmap item R-02.F2 was removed for that reason.
-- **OD-G5.** Open, and blocks slice 2b only. The question is the GR-1
-  request pattern: a fixed word list misses some real requests (the user must
-  rephrase) and is English only. The owner asked for a design that
-  understands the user's intent and emotional meaning and picks the type of
-  response, instead of a word list.
+- **OD-G5.** **Approved on 2026-12-01**
+  ([record](../approvals/governance-decisions.md#od-g5-approval-2026-12-01)):
+  an explicit request pattern, or a single-use spoken confirmation after one
+  offer. It blocked slice 2b only.
+  - History: a fixed word list misses some real requests (the user must
+    rephrase) and is English only. The owner asked for a design that
+    understands the user's intent and emotional meaning and picks the type of
+    response. The approved design leaves that understanding to the
+    conversation model and lets code check only what the owner said.
+  - Input: no separate router model per turn; the gate applies to starting a
+    job only
+    ([turn routing proposal](../approvals/2026-12-01-decisions.md#2-turn-routing-no-separate-verifier-model-proposal)).
 - **OD-G6.** The roadmap item, its phase, and whether an exception is needed.
   Answered as a proposal by the roadmap PR: R-02.7 in PH-02, no exception.
   It takes effect when a maintainer approves or merges that PR.
