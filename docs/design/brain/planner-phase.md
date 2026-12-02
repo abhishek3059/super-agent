@@ -6,7 +6,7 @@
 | Operator | `abhishek3059` |
 | Status | **Proposal.** Design only. Builds nothing, enables no tier, ticks no roadmap item, closes no gate. Nothing here is measured. |
 | Depends on | [DEC-24](../../../descisions.md#dec-24) ([R-A.2 record](../../approvals/r-a2-cloud-personal-data.md)) |
-| Related | [overview](overview.md), [memory](memory.md), [data layer](data-layer.md), [ask and resume](../ask-and-resume.md), [job pipeline proposal](job-pipeline.md), [governance](../governance.md), [PR #71](https://github.com/abhishek3059/super-agent/pull/71) (hosted transition, R-03.F1, R-03.F4), R-04.2, R-M.3, R-M.12, R-M.17 |
+| Related | [overview](overview.md), [memory](memory.md), [data layer](data-layer.md), [ask and resume](../ask-and-resume.md), [job pipeline proposal](job-pipeline.md), [governance](../governance.md), [PR #71](https://github.com/abhishek3059/super-agent/pull/71) (hosted transition, R-03.F1 (removed 2026-12-01), R-03.F4), R-04.2, R-M.3, R-M.12, R-M.17 |
 
 ## 1. Why
 
@@ -138,7 +138,7 @@ approved hosts. It is planned as R-02.F7 in
 ## 9. Relationship to other work
 
 - [PR #71](https://github.com/abhishek3059/super-agent/pull/71) proposes the
-  hosted transition (R-03.F1, R-03.F4). This proposal does not edit those items.
+  hosted transition (R-03.F1, removed on 2026-12-01 with the local adapter, and R-03.F4). This proposal does not edit those items.
 - R-04.2 keeps the clarifying-question build.
 - R-M.3, R-M.12, and R-M.17 are inputs. R-M.20 to R-M.22 are the new build items.
 - [DEC-24](../../../descisions.md#dec-24) allows the personal data this design

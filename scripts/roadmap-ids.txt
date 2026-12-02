@@ -58,7 +58,6 @@ R-03.1
 R-03.2
 R-03.3
 R-03.4
-R-03.F1
 R-03.F2
 R-03.F3
 R-03.F4
@@ -84,6 +83,7 @@ R-R.4 human
 R-R.5 human
 R-R.6
 R-R.7
+R-R.8
 R-M.1 human
 R-M.2
 R-M.3
