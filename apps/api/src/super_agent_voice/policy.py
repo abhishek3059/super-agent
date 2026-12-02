@@ -306,6 +306,12 @@ ASKED = {
     "forget": re.compile(r"forget|delete|remove|erase|clear|scratch"),
 }
 
+# GR-1 for delegate_task: every job needs one spoken yes after an offer (amended OD-G5). English only. A negation anywhere denies.
+_NEGATED = re.compile(
+    r"(?:no|not|never|stop|cancel|wait|do not|cannot|(?:don|can|won|isn|shouldn|doesn|didn)'?t)")
+# The whole turn must be a short yes, so "ok so I'm exhausted" is not one.
+DELEGATE_YES = re.compile(r"^\W*(?:(?:ok|okay|yes|yeah|yep)\W+)?(?:yes(?:\s+please)?|yeah|yep|sure|go ahead|do it|please do|ok|okay)\W*$")
+
 
 @dataclass(frozen=True)
 class Turn:
@@ -313,6 +319,7 @@ class Turn:
     heard: str | None      # the user's own transcript this turn, None outside a voice turn
     read_untrusted: bool   # a tier 1 read already ran this turn
     enabled: frozenset     # tool names switched on this turn; anything else is "no such tool"
+    offer_pending: bool = False  # a delegation offer was made on the previous turn; no caller sets it in core yet, which must also clear it after one use
 
 
 @dataclass(frozen=True)
@@ -327,6 +334,7 @@ def decide(tool: object, turn: object) -> Decision:
         if (not isinstance(tool, str) or not isinstance(turn, Turn)
                 or type(turn.read_untrusted) is not bool
                 or not (turn.heard is None or isinstance(turn.heard, str))
+                or type(turn.offer_pending) is not bool
                 or type(turn.enabled) is not frozenset
                 or not all(isinstance(n, str) for n in turn.enabled)):
             return Decision("deny", "input_invalid")
@@ -334,6 +342,10 @@ def decide(tool: object, turn: object) -> Decision:
             return Decision("deny", "tool_disabled")  # default deny: switched off or unknown
         if (tool == "delegate_task" or tool in MEMORY_WRITES) and turn.read_untrusted:
             return Decision("deny", "untrusted_read_in_turn")  # file, note or mail text must not act over the user's data
+        if tool == "delegate_task":
+            said = (turn.heard or "").casefold()
+            if _NEGATED.search(said) or not (turn.offer_pending and DELEGATE_YES.search(said)):
+                return Decision("deny", "not_asked")
         if tool in ASKED and turn.heard is not None and not ASKED[tool].search(turn.heard.casefold()):
             return Decision("deny", "not_asked")
         return Decision("allow", None)
