@@ -1,7 +1,9 @@
-# Jarvis companion check (R-H.9 and R-H.10)
+# Jarvis companion check (R-H.9, partial R-H.10)
 
-Status: **macOS run recorded 2026-12-04.** R-H.9 and R-H.10 are ticked from
-this record. R-H.11 (desktop overlay) is separate and stays unticked.
+Status: **macOS run recorded 2026-12-04.** R-H.9 is ticked from this record.
+R-H.10 stays unticked: the walkthrough and bounded sketch are verified, but a
+real question-to-reply-to-sketch path and the reference-material specification
+are not. R-H.11 (desktop overlay) is separate and stays unticked.
 
 ## Host and revision
 
@@ -22,6 +24,11 @@ to test **Sketch latest reply**. It is not product data.
 | Check | Method | Result |
 | --- | --- | --- |
 | Companion opens | Open `/?companion` in a signed-in tab | `section.companion` visible, label "Jarvis companion" |
+| Companion opens by keyboard | From the chat, Tab 4 times to **Companion**, press Enter | Companion visible |
+| Explain opens by keyboard | Tab 15 times to **Explain**, press Enter | Text-to-sketch field visible |
+| Sketch by keyboard | Type three sentences, Tab 3 times to **Make sketch**, press Enter | Three points |
+| Skin by keyboard | Tab 21 times to **Carbon**, press Enter | `aria-pressed="true"` |
+| Back to chat by keyboard | Tab 8 times to **Back to chat**, press Enter | Companion closed, chat visible |
 | Walkthrough starts | Click **Show me how** | "Step 1 of 2 · Select Ember" |
 | Walkthrough waits | Read the step before acting | It stayed on step 1 until the highlighted control was activated |
 | Keyboard activation | Focus the highlighted skin, press Enter | Step 2 of 2 · Select Arc |
@@ -40,11 +47,22 @@ conversation. It is not a card inside the transcript. The R-H.10 wording says
 "flow cards"; this record describes what shipped so a reviewer can judge that
 difference.
 
+R-H.10 stays unticked because two clauses are not evidenced. First, the reply
+that was sketched came from a synthetic row, not from a real chat question.
+Second, no repository record shows how the reference demos and REA's
+source-first guidance specified the walkthrough and explanation;
+[the Roamies note](../design/references/roamies-review.md) covers memory,
+containment, policy and desktop presence, not this behavior. A later record
+can tick R-H.10 when both exist.
+
 ## Not checked
 
 - A live voice call driving the companion. The voice control is present but
   was not started.
-- A real Hermes worker turn. The transcript was synthetic.
+- A real chat question and reply driving **Sketch latest reply**. The reply
+  row was synthetic.
+- The reference demos and REA source-first specification for the walkthrough
+  and explanation. No repository record covers them.
 - Windows.
 - A screen reader, touch input, and browser zoom beyond the 700x800 viewport.
 - The desktop overlay, including the new sphere art. R-H.11 keeps its own
