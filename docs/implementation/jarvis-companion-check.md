@@ -26,18 +26,19 @@ to test **Sketch latest reply**. It is not product data.
 | Companion opens | Open `/?companion` in a signed-in tab | `section.companion` visible, label "Jarvis companion" |
 | Companion opens by keyboard | From the chat, Tab 4 times to **Companion**, press Enter | Companion visible |
 | Explain opens by keyboard | Tab 15 times to **Explain**, press Enter | Text-to-sketch field visible |
-| Sketch by keyboard | Type three sentences, Tab 3 times to **Make sketch**, press Enter | Three points |
-| Skin by keyboard | Tab 21 times to **Carbon**, press Enter | `aria-pressed="true"` |
-| Back to chat by keyboard | Tab 8 times to **Back to chat**, press Enter | Companion closed, chat visible |
+| Sketch by keyboard | Tab 7 more times into the text field, type three sentences, Tab 3 times to **Make sketch**, press Enter | Field holds the text, three points |
+| Skin by keyboard | Tab 21 more times to **Carbon**, press Enter | `aria-pressed="true"` |
+| Back to chat by keyboard | Tab 8 more times to **Back to chat**, press Enter | Companion closed, chat visible, focus back on **Companion** |
+| Reopen by keyboard | Press Enter on the focused **Companion** button | Companion visible again |
 | Walkthrough starts | Click **Show me how** | "Step 1 of 2 · Select Ember" |
 | Walkthrough waits | Read the step before acting | It stayed on step 1 until the highlighted control was activated |
 | Keyboard activation | Focus the highlighted skin, press Enter | Step 2 of 2 · Select Arc |
 | Walkthrough completes | Focus Arc, press Enter | "Walkthrough complete." |
 | Explain a pasted excerpt | Paste seven sentences, click **Make sketch** | Five points, the cap in `sketchPoints` |
-| Explain the latest reply | Open **Explain** with a synthetic assistant reply in the throwaway `rows` table | Five points from that reply |
+| Explain the latest reply | Open **Explain** and activate **Sketch latest reply**, with a synthetic assistant reply in the throwaway `rows` table | Five points from that reply |
 | Explain makes no model request | Record requests while sketching | 0 requests containing `/api/` |
 | Saved appearance | Select Carbon, reload | `aria-pressed="true"` on Carbon and `data-look="carbon"` |
-| Reduced motion | Emulate `prefers-reduced-motion: reduce` | Companion art `animation-name` is `none` |
+| Reduced motion | Read the computed `animation-name` of the animated elements, then emulate `prefers-reduced-motion: reduce` and read again | Stage `hq-companion-arrive` then `none`; eyes `hq-companion-blink` then `none` |
 | Small screen | Viewport 700x800 | Companion visible, sidebar hidden |
 | Server self-checks | `npm test` in `apps/hq` | 67 passed, 0 failed, 16 skipped, 83 tests (pgvector and bubblewrap suites skipped) |
 | Repository checks | `npm run check` | 0 errors, 211 Markdown files |
