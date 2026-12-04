@@ -244,7 +244,7 @@ Tiers are defined in [DEC-18](descisions.md#dec-18). R-A.1 and R-A.2 can happen 
 - [ ] R-H.12 [human] A maintainer approves the [screen HUD design](docs/design/jarvis-screen-hud.md): region capture with a local preview and explicit consent, the macOS Screen Recording permission, one bounded marks field on the overlay relay, bounded marks, no clicks, one approved vision provider, the Windows capture path, and the privacy boundary. Evidence: none yet
 - [ ] R-H.13 Screen HUD built behind R-H.12: region capture, local preview, bounded marks, coordinate mapping for multiple displays, tests, and an independent security review; a real crop is sent only after the core has a reviewed personal-data admission path (HUD design open question 6). Evidence: none yet
 - [ ] R-H.14 [human] A maintainer approves the [commitments design](docs/design/jarvis-commitments.md), including whether a temporary HQ table is needed before the core's reminder API exists (DEC-25 puts the store in the core). Evidence: none yet
-- [ ] R-H.15 HQ reminders built behind R-H.14: explicit requests only, code-side time parsing, a local store, and tests (needs R-M.13). Evidence: none yet
+- [ ] R-H.15 HQ reminders built behind R-H.14: explicit requests only, code-side time parsing, code-side delivery without a model turn, a local store, and tests. The store is the core's once R-M.13 lands; a temporary `hq.db` table only if R-H.14 approves it (needs R-H.14). Evidence: none yet
 
 ## Parallel track C: community and launch
 

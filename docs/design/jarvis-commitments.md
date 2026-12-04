@@ -42,8 +42,10 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 - Parse relative times in code, not in a model. "In 3 hours", "tomorrow at
   09:00" and "weekdays at 9" are deterministic. "After dinner" is not, so ask
   one question instead of guessing.
-- The core decides what is due; HQ delivers it through the existing proactive
-  turn, as one short chat message. Do not add a new overlay field in this item.
+- The core decides what is due; HQ delivers it as a local message row from
+  code, in the same step that marks it delivered. No model turn, no provider
+  call, no tool-capable worker, no rewrite. Do not add a new overlay field in
+  this item.
 
 ## 4. Scope for R-H.15
 
@@ -53,10 +55,17 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
   due_at, repeat, status, created_at, delivered_at.
 - Caps: 200 open commitments, 240 characters each, control, bidi and
   zero-width characters stripped, secrets refused.
-- A due commitment is delivered once. A repeating one moves to its next time.
+- Off by default. Reminders are enabled in settings, and no commitment is
+  stored while they are off.
+- A due commitment is delivered once, inside one transaction that also sets
+  `delivered_at`. A crash between claim and insert retries the insert, not the
+  claim.
+- A repeating one moves to its next time.
 - A missed commitment while HQ is closed is delivered at the next start, with
   the original due time stated.
-- The user can list and cancel a commitment.
+- The user can list, cancel, and undo a cancel.
+- Delivered and cancelled rows are deleted after 30 days, or sooner when the
+  user deletes them.
 - No new provider, no model router, no background service.
 
 ## 5. Safety
@@ -66,14 +75,18 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
   anything. It only produces a reminder message.
 - No writes in a turn that read outside text, matching the reminder rule in
   the local memory design.
-- Local only. Nothing leaves the machine to schedule or deliver.
+- Local only. Nothing leaves the machine to schedule or deliver. Delivery is
+  a local row insert, not a model turn, so no provider sees the text.
 - Fail closed: an unparsable time asks one question and stores nothing.
 
 ## 6. Tests
 
 - Parser table: minutes, hours, days, "tomorrow at", "weekdays at", bad input.
 - Timezone and clock-change behavior, including a time that does not exist.
-- Delivery once, restart recovery, missed-while-closed delivery.
+- Delivery once, restart recovery, missed-while-closed delivery, and a crash
+  between claim and insert.
+- Off by default: no store write while reminders are disabled.
+- Cancel, undo, and the 30-day deletion.
 - Caps, secrets refusal, control-character stripping.
 - Cancellation and listing.
 

@@ -68,8 +68,8 @@ point at a button.
    schema and returns them to HQ, which broadcasts them to the signed-in
    owner over the existing authenticated loopback.
 7. The overlay maps the marks from the captured region to screen points and
-   draws rings for at most 8 seconds. Any key, click or new question clears
-   them.
+   draws rings for at most 8 seconds. A new question, the tray menu's Clear,
+   or the timeout clears them. The overlay never observes keys or clicks.
 8. The crop is discarded when the request ends. It is not written to disk,
    logged, or kept in history.
 
@@ -102,13 +102,19 @@ the display scale factor. The overlay converts:
 ```text
 screenX = region.x + (mark.x / 1000) * region.w
 screenY = region.y + (mark.y / 1000) * region.h
+windowX = screenX - workArea.x
+windowY = screenY - workArea.y
 ```
+
+`workArea` is the captured display's work area in display points. A region
+that overlaps the menu bar or taskbar is rejected with a message, not clamped,
+because a clamped mark would point at the wrong control.
 
 The overlay window follows the cursor display today. Before drawing, it moves
 to the captured display's work area and pauses cursor-follow until the marks
 clear. One window, not one per display. Tests must cover 1x and 2x scales,
-negative-origin displays, a region that touches a screen edge, and the move
-between displays.
+negative-origin displays, a region that touches a screen edge, a region over
+the menu bar or taskbar, and the move between displays.
 
 ## 7. Providers and data
 
@@ -119,9 +125,10 @@ between displays.
   data, so this HUD cannot send a real crop until the core gains a reviewed
   admission path for it (open question 6). Synthetic screens only until then.
 - One approved provider per request. NVIDIA NIM is an approved worker
-  provider at $0; OpenAI is approved for maintainer testing under DEC-24.
-  A paid NIM or OpenAI route needs a maintainer's approval under DEC-23
-  rule 5 first.
+  provider at $0 for text; whether its vision route is also $0 is unverified
+  and must be measured. OpenAI is approved for maintainer testing under
+  DEC-24. A paid NIM or OpenAI route needs a maintainer's approval under
+  DEC-23 rule 5 first.
 - OpenCode free models are not an approved provider and have no HQ adapter.
   Do not route screen pixels to them.
 - Provider terms on training and retention are unverified (DEC-24 rule 5).
@@ -134,11 +141,21 @@ between displays.
 
 | Platform | Capture | Selection UI | Never |
 | --- | --- | --- | --- |
-| macOS | Screen Recording, granted once in System Settings | Electron selection window | Accessibility, Input Monitoring, global hooks |
-| Windows | Graphics Capture | Electron selection window | Global input hooks |
+| macOS | Screen Recording, granted in System Settings (unverified until a macOS run) | Electron selection window | Accessibility, Input Monitoring, global hooks |
+| Windows | Graphics Capture (unverified until a Windows run) | Electron selection window | Global input hooks |
 
 The overlay stays click-through and content-protected. The selection window
 is a separate, short-lived window that takes focus only for the drag.
+
+### Capture helper authentication
+
+The helper is not a second owner session. The signed-in HQ app launches it
+with a one-time token that is bound to the owner session and the pending HUD
+request id, expires in 60 seconds, and is accepted once. The helper never sees
+the long-lived session token. It posts the crop and display geometry to one
+HQ endpoint that checks Host, Origin, the owner session and the one-time
+token, then discards the token. The overlay renderer still receives only
+marks over IPC and never sees the token or the crop.
 
 ## 9. Security invariants
 
