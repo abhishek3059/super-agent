@@ -52,10 +52,10 @@ point at a button.
 
 1. The operator asks a question in HQ and chooses **Show me**. Nothing is
    captured before this.
-2. The capture helper opens a small selection window that takes focus for the
-   drag. The drag ends on release, and the window stays open to show the
-   preview. It closes after **Send** or **Cancel**. The passive overlay never
-   takes focus and never holds Screen Recording.
+2. The capture helper opens a small selection window that takes focus from the
+   drag until **Send** or **Cancel**. The drag ends on release, and the window
+   stays open to show the preview. The passive overlay never takes focus and
+   never holds Screen Recording.
 3. The selection window captures only that rectangle from the display under
    it, at native scale, and shows a local preview.
 4. The operator chooses **Send** or **Cancel**. Cancel discards the crop.
@@ -147,7 +147,8 @@ the menu bar or taskbar, and the move between displays.
 | Windows | Graphics Capture (unverified until a Windows run) | Electron selection window | Global input hooks |
 
 The overlay stays click-through and content-protected. The selection window
-is a separate, short-lived window that takes focus only for the drag.
+is a separate, short-lived window that takes focus from the drag until
+**Send** or **Cancel**.
 
 ### Capture helper authentication
 
