@@ -52,9 +52,10 @@ point at a button.
 
 1. The operator asks a question in HQ and chooses **Show me**. Nothing is
    captured before this.
-2. The capture helper opens a small selection window that takes focus for the
-   drag. It closes on release. The passive overlay never takes focus and never
-   holds Screen Recording.
+2. The capture helper opens a small selection window that takes focus from the
+   drag until **Send** or **Cancel**. The drag ends on release, and the window
+   stays open to show the preview. The passive overlay never takes focus and
+   never holds Screen Recording.
 3. The selection window captures only that rectangle from the display under
    it, at native scale, and shows a local preview.
 4. The operator chooses **Send** or **Cancel**. Cancel discards the crop.
@@ -68,8 +69,8 @@ point at a button.
    schema and returns them to HQ, which broadcasts them to the signed-in
    owner over the existing authenticated loopback.
 7. The overlay maps the marks from the captured region to screen points and
-   draws rings for at most 8 seconds. Any key, click or new question clears
-   them.
+   draws rings for at most 8 seconds. A new question, the tray menu's Clear,
+   or the timeout clears them. The overlay never observes keys or clicks.
 8. The crop is discarded when the request ends. It is not written to disk,
    logged, or kept in history.
 
@@ -102,13 +103,20 @@ the display scale factor. The overlay converts:
 ```text
 screenX = region.x + (mark.x / 1000) * region.w
 screenY = region.y + (mark.y / 1000) * region.h
+windowX = screenX - workArea.x
+windowY = screenY - workArea.y
 ```
+
+`workArea` is the captured display's work area in display points. A region
+that is not wholly inside `workArea` is rejected with a message, not clamped,
+because a clamped mark would point at the wrong control. `workArea` excludes
+the menu bar, the Dock and the taskbar.
 
 The overlay window follows the cursor display today. Before drawing, it moves
 to the captured display's work area and pauses cursor-follow until the marks
 clear. One window, not one per display. Tests must cover 1x and 2x scales,
-negative-origin displays, a region that touches a screen edge, and the move
-between displays.
+negative-origin displays, a region that touches a screen edge, a region over
+the menu bar or taskbar, and the move between displays.
 
 ## 7. Providers and data
 
@@ -119,9 +127,10 @@ between displays.
   data, so this HUD cannot send a real crop until the core gains a reviewed
   admission path for it (open question 6). Synthetic screens only until then.
 - One approved provider per request. NVIDIA NIM is an approved worker
-  provider at $0; OpenAI is approved for maintainer testing under DEC-24.
-  A paid NIM or OpenAI route needs a maintainer's approval under DEC-23
-  rule 5 first.
+  provider; its $0 text rate is not recorded in this repo (unverified), and
+  whether its vision route is $0 must be measured. OpenAI is approved for
+  maintainer testing under DEC-24. A paid NIM or OpenAI route needs a
+  maintainer's approval under DEC-23 rule 5 first.
 - OpenCode free models are not an approved provider and have no HQ adapter.
   Do not route screen pixels to them.
 - Provider terms on training and retention are unverified (DEC-24 rule 5).
@@ -134,16 +143,49 @@ between displays.
 
 | Platform | Capture | Selection UI | Never |
 | --- | --- | --- | --- |
-| macOS | Screen Recording, granted once in System Settings | Electron selection window | Accessibility, Input Monitoring, global hooks |
-| Windows | Graphics Capture | Electron selection window | Global input hooks |
+| macOS | Screen Recording, granted in System Settings (unverified until a macOS run) | Electron selection window | Accessibility, Input Monitoring, global hooks |
+| Windows | Graphics Capture (unverified until a Windows run) | Electron selection window | Global input hooks |
 
 The overlay stays click-through and content-protected. The selection window
-is a separate, short-lived window that takes focus only for the drag.
+is a separate, short-lived window that takes focus from the drag until
+**Send** or **Cancel**.
+
+### Capture helper authentication
+
+The helper is not a second owner session. The HQ server launches the helper
+process and writes one JSON payload to its stdin: the HQ base URL and the
+pending HUD request id. No token yet.
+
+The helper opens the selection window and shows the preview. When the operator
+presses **Send**, the helper writes one `ready` line to stdout. The server then
+writes a second JSON payload to stdin: a one-time token, 32 random bytes,
+bound to the owner session and the request id, expiring 60 seconds from issue.
+The helper posts the crop immediately. The token never appears in argv, a URL,
+a file, a log or a prompt. The helper never sees the long-lived session token.
+
+The helper posts the crop and display geometry to one HQ endpoint. The server's
+global middleware rejects a bad Host or a foreign `Origin` before routing, but
+it accepts loopback origins because the web app needs them. The helper endpoint
+itself therefore rejects any `Origin` header (a native client sends none). For
+a request that reaches the endpoint, the token is consumed atomically on
+presentation, before or together with the Origin, binding and session checks,
+so a failed check, including a rejected Origin, cannot leave it reusable. The
+overlay renderer still receives only marks over IPC and never sees the token
+or the crop.
+
+Windows is deferred until a WSL2 launcher path is tested. There the server runs
+inside WSL2 and cannot spawn a host GUI process the same way.
+
+Whether macOS grants Screen Recording to the helper's own bundle when the
+server spawns it is unverified. That check is the first step of R-H.13. If it
+fails, R-H.13 stops and returns to R-H.12 with the result.
 
 ## 9. Security invariants
 
-- Local APIs stay on `127.0.0.1`, require the session token, and check Host
-  and Origin (REQ-11).
+- Local APIs stay on `127.0.0.1` and check Host and Origin (REQ-11). They
+  require the session token, except the capture helper endpoint, which accepts
+  only the one-time token described in section 8. A native helper sends no
+  Origin header, and any Origin header is rejected.
 - The overlay renderer never sees the session token. It receives marks over
   IPC from the main process, as it does for companion state.
 - The overlay CSP stays `default-src 'none'; script-src 'self'; style-src 'self'`,
@@ -159,7 +201,9 @@ is a separate, short-lived window that takes focus only for the drag.
 
 - Unit: schema bounds, unknown keys, mark count, duration cap, label cap.
 - Unit: coordinate mapping at 1x and 2x, negative origins, edge regions.
-- Negative: request without consent, oversized crop, invalid model JSON.
+- Negative: request without consent, oversized crop, invalid model JSON,
+  reused token, expired token, wrong request id, dead session, an `Origin`
+  header and a bad Host.
 - Manual: one region on the built-in display, one on a second display.
 - Independent security review of the capture path, the provider call and the
   overlay IPC before R-H.13 is ticked.
@@ -178,8 +222,8 @@ is a separate, short-lived window that takes focus only for the drag.
 
 1. Which vision model returns reliable boxes, and at what cost? Measure
    before choosing.
-2. Does the selection window need to run on Windows in this slice, or can
-   macOS land first?
+2. Windows is deferred until the WSL2 launcher path is tested. Should it be a
+   separate roadmap item after R-H.13?
 3. Should labels show text read from the screen, or only fixed words the
    operator typed?
 4. Is the crop sent to the provider, or only a local OCR result? The crop is
