@@ -34,9 +34,9 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
   `list_reminders`, and a reminder-scoped cancel, undo and delete by id) over
   the authenticated loopback, once R-M.13 is ticked. R-M.13 puts the reminder
   store and parser in the core (`apps/api`), following DEC-25's loopback
-  direction for core state. HQ never opens the core's SQLite file. No such
-  HQ-to-core API exists yet; it is built with the first HQ-to-core slice
-  (R-02.5, R-M.25).
+  direction for core state. HQ never opens the core's SQLite file. The job
+  routes from R-02.5 exist; no reminder route does. R-H.15 builds the reminder
+  routes, or R-H.14 decides to add a separate item for them.
 - If HQ needs it sooner, add a small `commitments` table in `hq.db` with the
   same fields and rules, and record why the shared store could not be used.
   Mark it temporary and migrate when R-M.13 is ticked and the HQ-to-core API
@@ -100,7 +100,8 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 
 ## 6. Tests
 
-- Parser table: minutes, hours, days, "tomorrow at", "weekdays at", bad input.
+- Parser table: minutes, hours, days, "tomorrow at", "every weekday at", bad
+  input including "weekdays at".
 - Timezone and clock-change behavior, including a time that does not exist.
 - Delivery once for both stores, including the outbox acknowledgement, a
   crash before the acknowledgement, and a retry after a repeating row

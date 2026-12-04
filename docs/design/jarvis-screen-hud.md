@@ -53,8 +53,9 @@ point at a button.
 1. The operator asks a question in HQ and chooses **Show me**. Nothing is
    captured before this.
 2. The capture helper opens a small selection window that takes focus for the
-   drag. It closes on release. The passive overlay never takes focus and never
-   holds Screen Recording.
+   drag. The drag ends on release, and the window stays open to show the
+   preview. It closes after **Send** or **Cancel**. The passive overlay never
+   takes focus and never holds Screen Recording.
 3. The selection window captures only that rectangle from the display under
    it, at native scale, and shows a local preview.
 4. The operator chooses **Send** or **Cancel**. Cancel discards the crop.
@@ -162,12 +163,14 @@ The helper posts the crop immediately. The token never appears in argv, a URL,
 a file, a log or a prompt. The helper never sees the long-lived session token.
 
 The helper posts the crop and display geometry to one HQ endpoint. The server's
-global middleware rejects a bad Host or any `Origin` header (a native client
-sends none) before routing. For a request that reaches the endpoint, the token
-is consumed atomically on presentation, before or together with the binding
-and session checks, so a failed check cannot leave it reusable. The overlay
-renderer still receives only marks over IPC and never sees the token or the
-crop.
+global middleware rejects a bad Host or a foreign `Origin` before routing, but
+it accepts loopback origins because the web app needs them. The helper endpoint
+itself therefore rejects any `Origin` header (a native client sends none). For
+a request that reaches the endpoint, the token is consumed atomically on
+presentation, before or together with the Origin, binding and session checks,
+so a failed check, including a rejected Origin, cannot leave it reusable. The
+overlay renderer still receives only marks over IPC and never sees the token
+or the crop.
 
 Windows is deferred until a WSL2 launcher path is tested. There the server runs
 inside WSL2 and cannot spawn a host GUI process the same way.
