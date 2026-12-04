@@ -159,13 +159,20 @@ URL, a file, a log or a prompt. The helper never sees the long-lived session
 token.
 
 The helper posts the crop and display geometry to one HQ endpoint. That
-endpoint rejects any request with an `Origin` header (a native client sends
-none), checks the Host header, the token binding and that the bound session is
-still live, then consumes the token. The overlay renderer still receives only
-marks over IPC and never sees the token or the crop.
+endpoint consumes the token atomically on presentation, before or together
+with the checks, so a failed check cannot leave it reusable. It rejects any
+request with an `Origin` header (a native client sends none), then checks the
+Host header, the token binding and that the bound session is still live. The
+overlay renderer still receives only marks over IPC and never sees the token
+or the crop.
 
 Windows is deferred until a WSL2 launcher path is tested. There the server runs
 inside WSL2 and cannot spawn a host GUI process the same way.
+
+Whether macOS grants Screen Recording to the helper's own bundle when the
+server spawns it is unverified. Check that on a Mac before R-H.12 is
+approved; if macOS attributes the grant to the parent, the helper design
+changes.
 
 ## 9. Security invariants
 
@@ -188,7 +195,9 @@ inside WSL2 and cannot spawn a host GUI process the same way.
 
 - Unit: schema bounds, unknown keys, mark count, duration cap, label cap.
 - Unit: coordinate mapping at 1x and 2x, negative origins, edge regions.
-- Negative: request without consent, oversized crop, invalid model JSON.
+- Negative: request without consent, oversized crop, invalid model JSON,
+  reused token, expired token, wrong request id, dead session, an `Origin`
+  header and a bad Host.
 - Manual: one region on the built-in display, one on a second display.
 - Independent security review of the capture path, the provider call and the
   overlay IPC before R-H.13 is ticked.

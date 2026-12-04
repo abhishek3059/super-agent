@@ -32,20 +32,21 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 
 - First choice: HQ calls the core's reminder tools (`add_reminder`, `forget`,
   `undo_forget`, `list_reminders`) over the authenticated loopback, once
-  R-M.13 is ticked.
-  [DEC-25](../../descisions.md#dec-25) rule 1 makes the core (`apps/api`) the
-  owner of this state, so the core keeps the store and the time parser, and
-  HQ never opens the core's SQLite file. No such HQ-to-core API exists yet;
-  it is built with the first HQ-to-core slice (R-02.5, R-M.25).
+  R-M.13 is ticked. R-M.13 puts the reminder store and parser in the core
+  (`apps/api`), following DEC-25's loopback direction for core state. HQ never
+  opens the core's SQLite file. No such HQ-to-core API exists yet; it is built
+  with the first HQ-to-core slice (R-02.5, R-M.25).
 - If HQ needs it sooner, add a small `commitments` table in `hq.db` with the
   same fields and rules, and record why the shared store could not be used.
-  Mark it temporary and migrate when R-M.13 is ticked.
+  Mark it temporary and migrate when R-M.13 is ticked and the HQ-to-core API
+  exists.
 - Parse relative times in code, not in a model. "In 3 hours", "tomorrow at
   09:00" and "weekdays at 9" are deterministic. "After dinner" is not, so ask
   one question instead of guessing.
-- The core decides what is due; HQ delivers it as a local message row from
-  code. No model turn, no provider call, no tool-capable worker, no rewrite.
-  Do not add a new overlay field in this item.
+- The store decides what is due: the core on the first-choice path, HQ's
+  temporary table on the fallback. HQ delivers the result as a local message
+  row from code. No model turn, no provider call, no tool-capable worker, no
+  rewrite. Do not add a new overlay field in this item.
 
 ## 4. Scope for R-H.15
 
@@ -72,13 +73,15 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
   cannot match the next occurrence.
 - A missed commitment while HQ is closed is delivered at the next start, with
   the original due time stated.
-- The user can list, cancel, and undo a cancel. The core path uses
-  `forget`/`undo_forget` with the core's 24-hour window. The temporary table
-  uses the same window.
+- The user can list and cancel a commitment by id. The core path needs a
+  reminder-scoped cancel in the HQ-to-core API; `forget(match)` is not safe
+  because it also matches facts and learned notes. Undo restores the last
+  cancelled commitment within 24 hours, also reminder-scoped.
 - Retention: the temporary table deletes delivered and cancelled rows after
-  30 days, or sooner when the user deletes them. The core path follows the
-  core's reminder rules; completed reminders stay `done` until the user
-  deletes them.
+  30 days, or sooner when the user deletes them. The core path needs a
+  reminder-scoped delete and a bounded window in the core. Today completed
+  reminders stay `done` with no delete path, so the core path does not meet
+  REQ-14 until that lands.
 - No new provider, no model router, no background service.
 
 ## 5. Safety
@@ -102,7 +105,8 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
   crash before the acknowledgement, and a retry after a repeating row
   advances.
 - Off by default: no store write while reminders are disabled.
-- Cancel, undo, and retention for each store.
+- Cancel by id, undo, and retention for each store, including the core's
+  missing delete path.
 - Caps, secrets refusal, control-character stripping.
 - Listing.
 
@@ -118,8 +122,8 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 
 1. Per-user or per-bot commitments? A reminder to "check the build" belongs
    to the person, not one bot.
-2. Settled by [DEC-25](../../descisions.md#dec-25) (2026-11-30): the core owns
-   the reminder store and HQ reaches it over the authenticated loopback. The
-   open part is only whether the temporary `hq.db` table above is needed
-   before that API exists.
+2. R-M.13's merged implementation puts the reminder store in the core, and
+   DEC-25's loopback direction covers HQ reaching core state. The open part
+   is only whether the temporary `hq.db` table above is needed before the
+   HQ-to-core reminder API exists.
 3. Who delivers a reminder when no bot is selected?
