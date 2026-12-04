@@ -107,8 +107,9 @@ windowY = screenY - workArea.y
 ```
 
 `workArea` is the captured display's work area in display points. A region
-that overlaps the menu bar or taskbar is rejected with a message, not clamped,
-because a clamped mark would point at the wrong control.
+that is not wholly inside `workArea` is rejected with a message, not clamped,
+because a clamped mark would point at the wrong control. `workArea` excludes
+the menu bar, the Dock and the taskbar.
 
 The overlay window follows the cursor display today. Before drawing, it moves
 to the captured display's work area and pauses cursor-follow until the marks
@@ -125,10 +126,10 @@ the menu bar or taskbar, and the move between displays.
   data, so this HUD cannot send a real crop until the core gains a reviewed
   admission path for it (open question 6). Synthetic screens only until then.
 - One approved provider per request. NVIDIA NIM is an approved worker
-  provider at $0 for text; whether its vision route is also $0 is unverified
-  and must be measured. OpenAI is approved for maintainer testing under
-  DEC-24. A paid NIM or OpenAI route needs a maintainer's approval under
-  DEC-23 rule 5 first.
+  provider; its $0 text rate is not recorded in this repo (unverified), and
+  whether its vision route is $0 must be measured. OpenAI is approved for
+  maintainer testing under DEC-24. A paid NIM or OpenAI route needs a
+  maintainer's approval under DEC-23 rule 5 first.
 - OpenCode free models are not an approved provider and have no HQ adapter.
   Do not route screen pixels to them.
 - Provider terms on training and retention are unverified (DEC-24 rule 5).
@@ -149,18 +150,29 @@ is a separate, short-lived window that takes focus only for the drag.
 
 ### Capture helper authentication
 
-The helper is not a second owner session. The signed-in HQ app launches it
-with a one-time token that is bound to the owner session and the pending HUD
-request id, expires in 60 seconds, and is accepted once. The helper never sees
-the long-lived session token. It posts the crop and display geometry to one
-HQ endpoint that checks Host, Origin, the owner session and the one-time
-token, then discards the token. The overlay renderer still receives only
+The helper is not a second owner session. The HQ server launches the helper
+process and writes one JSON payload to its stdin: the HQ base URL, the pending
+HUD request id, and a one-time token. The token is 32 random bytes, bound to
+the owner session and the request id, expires in 60 seconds, and is consumed
+atomically on first use, including on failure. It never appears in argv, a
+URL, a file, a log or a prompt. The helper never sees the long-lived session
+token.
+
+The helper posts the crop and display geometry to one HQ endpoint. That
+endpoint rejects any request with an `Origin` header (a native client sends
+none), checks the Host header, the token binding and that the bound session is
+still live, then consumes the token. The overlay renderer still receives only
 marks over IPC and never sees the token or the crop.
+
+Windows is deferred until a WSL2 launcher path is tested. There the server runs
+inside WSL2 and cannot spawn a host GUI process the same way.
 
 ## 9. Security invariants
 
-- Local APIs stay on `127.0.0.1`, require the session token, and check Host
-  and Origin (REQ-11).
+- Local APIs stay on `127.0.0.1` and check Host and Origin (REQ-11). They
+  require the session token, except the capture helper endpoint, which accepts
+  only the one-time token described in section 8. A native helper sends no
+  Origin header, and any Origin header is rejected.
 - The overlay renderer never sees the session token. It receives marks over
   IPC from the main process, as it does for companion state.
 - The overlay CSP stays `default-src 'none'; script-src 'self'; style-src 'self'`,

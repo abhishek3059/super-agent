@@ -31,21 +31,21 @@ an amber overlay pulse.
 Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 
 - First choice: HQ calls the core's reminder tools (`add_reminder`, `forget`,
-  `list_reminders`) over the authenticated loopback, once R-M.13 is ticked.
+  `undo_forget`, `list_reminders`) over the authenticated loopback, once
+  R-M.13 is ticked.
   [DEC-25](../../descisions.md#dec-25) rule 1 makes the core (`apps/api`) the
   owner of this state, so the core keeps the store and the time parser, and
   HQ never opens the core's SQLite file. No such HQ-to-core API exists yet;
   it is built with the first HQ-to-core slice (R-02.5, R-M.25).
 - If HQ needs it sooner, add a small `commitments` table in `hq.db` with the
   same fields and rules, and record why the shared store could not be used.
-  Mark it temporary and migrate when R-M.13 lands.
+  Mark it temporary and migrate when R-M.13 is ticked.
 - Parse relative times in code, not in a model. "In 3 hours", "tomorrow at
   09:00" and "weekdays at 9" are deterministic. "After dinner" is not, so ask
   one question instead of guessing.
 - The core decides what is due; HQ delivers it as a local message row from
-  code, in the same step that marks it delivered. No model turn, no provider
-  call, no tool-capable worker, no rewrite. Do not add a new overlay field in
-  this item.
+  code. No model turn, no provider call, no tool-capable worker, no rewrite.
+  Do not add a new overlay field in this item.
 
 ## 4. Scope for R-H.15
 
@@ -57,15 +57,28 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
   zero-width characters stripped, secrets refused.
 - Off by default. Reminders are enabled in settings, and no commitment is
   stored while they are off.
-- A due commitment is delivered once, inside one transaction that also sets
-  `delivered_at`. A crash between claim and insert retries the insert, not the
-  claim.
-- A repeating one moves to its next time.
+- A due commitment is delivered once. The rule depends on the store:
+  - Temporary `hq.db` table: one transaction claims the row, inserts the
+    message and sets `delivered_at`. A crash rolls back all of it, so the
+    retry redoes the whole step.
+  - Core store: no transaction can span both databases. Follow the R-M.28
+    outbox pattern: HQ inserts the message row with a unique key on
+    `(commitment_id, due_at)`, then acknowledges the delivery id, and the core
+    marks it delivered only after the acknowledgement. A crash before the
+    acknowledgement redelivers, and the unique key makes the insert
+    idempotent.
+- A repeating commitment advances `due_at` and clears `delivered_at` in the
+  same step. The idempotency key is the due time just delivered, so a retry
+  cannot match the next occurrence.
 - A missed commitment while HQ is closed is delivered at the next start, with
   the original due time stated.
-- The user can list, cancel, and undo a cancel.
-- Delivered and cancelled rows are deleted after 30 days, or sooner when the
-  user deletes them.
+- The user can list, cancel, and undo a cancel. The core path uses
+  `forget`/`undo_forget` with the core's 24-hour window. The temporary table
+  uses the same window.
+- Retention: the temporary table deletes delivered and cancelled rows after
+  30 days, or sooner when the user deletes them. The core path follows the
+  core's reminder rules; completed reminders stay `done` until the user
+  deletes them.
 - No new provider, no model router, no background service.
 
 ## 5. Safety
@@ -75,20 +88,23 @@ Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
   anything. It only produces a reminder message.
 - No writes in a turn that read outside text, matching the reminder rule in
   the local memory design.
-- Local only. Nothing leaves the machine to schedule or deliver. Delivery is
-  a local row insert, not a model turn, so no provider sees the text.
+- Local only. Nothing leaves the machine to schedule or deliver. Delivery
+  inserts a local row that is excluded from every model prompt and every room
+  broadcast, so scheduling and delivery add no egress. The user's original
+  request is a normal chat turn and follows the existing chat path.
 - Fail closed: an unparsable time asks one question and stores nothing.
 
 ## 6. Tests
 
 - Parser table: minutes, hours, days, "tomorrow at", "weekdays at", bad input.
 - Timezone and clock-change behavior, including a time that does not exist.
-- Delivery once, restart recovery, missed-while-closed delivery, and a crash
-  between claim and insert.
+- Delivery once for both stores, including the outbox acknowledgement, a
+  crash before the acknowledgement, and a retry after a repeating row
+  advances.
 - Off by default: no store write while reminders are disabled.
-- Cancel, undo, and the 30-day deletion.
+- Cancel, undo, and retention for each store.
 - Caps, secrets refusal, control-character stripping.
-- Cancellation and listing.
+- Listing.
 
 ## 7. Non-goals
 
