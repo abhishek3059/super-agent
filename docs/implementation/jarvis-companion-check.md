@@ -30,7 +30,7 @@ to test **Sketch latest reply**. It is not product data.
 | Skin by keyboard | Tab 21 more times to **Carbon**, press Enter | `aria-pressed="true"` |
 | Back to chat by keyboard | Tab 8 more times to **Back to chat**, press Enter | Companion closed, chat visible, focus back on **Companion** |
 | Reopen by keyboard | Press Enter on the focused **Companion** button | Companion visible again |
-| Walkthrough starts | Click **Show me how** | "Step 1 of 2 · Select Ember" |
+| Walkthrough starts | Starting skin Arc, click **Show me how** | "Step 1 of 2 · Select Ember" |
 | Walkthrough waits | Read the step before acting | It stayed on step 1 until the highlighted control was activated |
 | Keyboard activation | Focus the highlighted skin, press Enter | Step 2 of 2 · Select Arc |
 | Walkthrough completes | Focus Arc, press Enter | "Walkthrough complete." |
