@@ -30,19 +30,20 @@ an amber overlay pulse.
 
 Do not build a second reminder parser in HQ. Reuse the R-M.13 semantics.
 
-- First choice: HQ calls the core's reminder tools (`add_reminder`, `forget`,
-  `undo_forget`, `list_reminders`) over the authenticated loopback, once
-  R-M.13 is ticked. R-M.13 puts the reminder store and parser in the core
-  (`apps/api`), following DEC-25's loopback direction for core state. HQ never
-  opens the core's SQLite file. No such HQ-to-core API exists yet; it is built
-  with the first HQ-to-core slice (R-02.5, R-M.25).
+- First choice: HQ calls the core's reminder tools (`add_reminder`,
+  `list_reminders`, and a reminder-scoped cancel, undo and delete by id) over
+  the authenticated loopback, once R-M.13 is ticked. R-M.13 puts the reminder
+  store and parser in the core (`apps/api`), following DEC-25's loopback
+  direction for core state. HQ never opens the core's SQLite file. No such
+  HQ-to-core API exists yet; it is built with the first HQ-to-core slice
+  (R-02.5, R-M.25).
 - If HQ needs it sooner, add a small `commitments` table in `hq.db` with the
   same fields and rules, and record why the shared store could not be used.
   Mark it temporary and migrate when R-M.13 is ticked and the HQ-to-core API
   exists.
 - Parse relative times in code, not in a model. "In 3 hours", "tomorrow at
-  09:00" and "weekdays at 9" are deterministic. "After dinner" is not, so ask
-  one question instead of guessing.
+  09:00" and "every weekday at 9" are deterministic. "After dinner" is not, so
+  ask one question instead of guessing.
 - The store decides what is due: the core on the first-choice path, HQ's
   temporary table on the fallback. HQ delivers the result as a local message
   row from code. No model turn, no provider call, no tool-capable worker, no

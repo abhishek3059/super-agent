@@ -151,28 +151,30 @@ is a separate, short-lived window that takes focus only for the drag.
 ### Capture helper authentication
 
 The helper is not a second owner session. The HQ server launches the helper
-process and writes one JSON payload to its stdin: the HQ base URL, the pending
-HUD request id, and a one-time token. The token is 32 random bytes, bound to
-the owner session and the request id, expires in 60 seconds, and is consumed
-atomically on first use, including on failure. It never appears in argv, a
-URL, a file, a log or a prompt. The helper never sees the long-lived session
-token.
+process and writes one JSON payload to its stdin: the HQ base URL and the
+pending HUD request id. No token yet.
 
-The helper posts the crop and display geometry to one HQ endpoint. That
-endpoint consumes the token atomically on presentation, before or together
-with the checks, so a failed check cannot leave it reusable. It rejects any
-request with an `Origin` header (a native client sends none), then checks the
-Host header, the token binding and that the bound session is still live. The
-overlay renderer still receives only marks over IPC and never sees the token
-or the crop.
+The helper opens the selection window and shows the preview. When the operator
+presses **Send**, the helper writes one `ready` line to stdout. The server then
+writes a second JSON payload to stdin: a one-time token, 32 random bytes,
+bound to the owner session and the request id, expiring 60 seconds from issue.
+The helper posts the crop immediately. The token never appears in argv, a URL,
+a file, a log or a prompt. The helper never sees the long-lived session token.
+
+The helper posts the crop and display geometry to one HQ endpoint. The server's
+global middleware rejects a bad Host or any `Origin` header (a native client
+sends none) before routing. For a request that reaches the endpoint, the token
+is consumed atomically on presentation, before or together with the binding
+and session checks, so a failed check cannot leave it reusable. The overlay
+renderer still receives only marks over IPC and never sees the token or the
+crop.
 
 Windows is deferred until a WSL2 launcher path is tested. There the server runs
 inside WSL2 and cannot spawn a host GUI process the same way.
 
 Whether macOS grants Screen Recording to the helper's own bundle when the
-server spawns it is unverified. Check that on a Mac before R-H.12 is
-approved; if macOS attributes the grant to the parent, the helper design
-changes.
+server spawns it is unverified. That check is the first step of R-H.13. If it
+fails, R-H.13 stops and returns to R-H.12 with the result.
 
 ## 9. Security invariants
 
@@ -216,8 +218,8 @@ changes.
 
 1. Which vision model returns reliable boxes, and at what cost? Measure
    before choosing.
-2. Does the selection window need to run on Windows in this slice, or can
-   macOS land first?
+2. Windows is deferred until the WSL2 launcher path is tested. Should it be a
+   separate roadmap item after R-H.13?
 3. Should labels show text read from the screen, or only fixed words the
    operator typed?
 4. Is the crop sent to the provider, or only a local OCR result? The crop is
